@@ -1,0 +1,18 @@
+{
+  "question": "What are the biggest sales orders?",
+  "session_id": "20261012_153525_519434",
+  "total_pipeline_ms": 120040.17,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 0.18,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 2.58,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "prompt_assembly"
+}

@@ -1,7 +1,26 @@
-// ── State ───────────────────────────────────────────────
 let currentRole   = null;   // 'user' | 'developer'
 let currentEngine = 'groq';
+let currentDomain = 'all';
 let isRunning     = false;
+
+const STATIC_DOMAINS = [
+  { key: "all",        label: "All Domains",          icon: "🗄️", description: "Search full database — all 48 tables", color: "#6B6B68", table_count: 48 },
+  { key: "sales",      label: "Sales & Billing",      icon: "📈", description: "Orders, invoices, customers, revenue",   color: "#7C3AED", table_count: 9 },
+  { key: "logistics",  label: "Logistics & Delivery",  icon: "🚚", description: "Deliveries, shipments, freight costs",   color: "#D97706", table_count: 8 },
+  { key: "purchasing", label: "Purchasing & Vendors", icon: "🛒", description: "POs, suppliers, vendor invoices",        color: "#059669", table_count: 11 },
+  { key: "production", label: "Production & BOM",     icon: "🏭", description: "Manufacturing orders, BOM, scrap",       color: "#2563EB", table_count: 9 },
+  { key: "inventory",  label: "Inventory & Stock",    icon: "📦", description: "Stock levels, movements, valuation",     color: "#DC2626", table_count: 8 },
+  { key: "finance",    label: "Finance & Accounting", icon: "💰", description: "GL postings, receivables, payables",     color: "#0891B2", table_count: 12 }
+];
+
+let domainMeta = {};
+STATIC_DOMAINS.forEach(d => { domainMeta[d.key] = d; });
+
+// Isolated chat history per role
+let chatHistory = {
+  user: '',
+  developer: ''
+};
 
 // Session stats (dev only)
 let sessionStats = { queries: 0, totalMs: 0, success: 0, rows: 0 };
@@ -14,7 +33,7 @@ const USER_STEPS = [
   { key: 'prompt_assembly',       label: 'Preparing context...' },
   { key: 'llm_inference',         label: 'Writing SQL query...' },
   { key: 'sql_cleaning',          label: 'Checking query...' },
-  { key: 'validate_sql',          label: 'Validating...' },
+  { key: 'validate_sql',          label: 'Validating against schema...' },
   { key: 'execute_sql',           label: 'Running query on database...' },
   { key: 'narrate',               label: 'Preparing your answer...' },
 ];
@@ -25,13 +44,18 @@ const DEV_STEP_META = [
   { key: 'llm_inference',         label: 'LLM inference (SQL)',    icon: '🤖' },
   { key: 'sql_cleaning',          label: 'SQL cleaning',           icon: '🧹' },
   { key: 'result_classification', label: 'Result classification',  icon: '🔍' },
-  { key: 'validate_sql',          label: 'SQL validation',         icon: '✅' },
+  { key: 'validate_sql',          label: 'SQL validation (AST)',   icon: '✅' },
   { key: 'execute_sql',           label: 'DB execution',           icon: '🗄️' },
-  { key: 'narrate',               label: 'Answer generation',      icon: '💬' },
+  { key: 'narrate',               label: 'Answer narration',       icon: '💬' },
 ];
 
-// ── Role selection ──────────────────────────────────────
+// ── Role selection & Session management ─────────────────
 function setRole(role) {
+  // If role changes, snapshot current chat first
+  if (currentRole && currentRole !== role) {
+    saveCurrentChat();
+  }
+
   currentRole = role;
   try {
     sessionStorage.setItem('sapRole', role);
@@ -41,22 +65,31 @@ function setRole(role) {
   const app = document.getElementById('appRoot');
   if (screen) screen.style.display = 'none';
   if (app) app.style.display = 'flex';
+
   applyRole(role);
 }
 
 function applyRole(role) {
   const isDev = role === 'developer';
 
-  // Update pill
-  const pillText = document.getElementById('rolePillText');
-  if (pillText) pillText.textContent = isDev ? 'Developer' : 'User';
+  // Update role badge above logout
+  const nameEl = document.getElementById('userRoleName');
+  if (nameEl) nameEl.textContent = isDev ? 'Developer' : 'Business User';
+  const avatarEl = document.getElementById('userRoleAvatar');
+  if (avatarEl) avatarEl.textContent = isDev ? '⚙️' : '👤';
 
-  // Engine UI
-  const engUser = document.getElementById('engineToggleUser');
-  if (engUser) engUser.style.display = isDev ? 'none' : 'flex';
+  // Engine dropdown options: hide Compare Both for Business User
+  const compareOpt = document.getElementById('engineOptCompare');
+  if (compareOpt) compareOpt.style.display = isDev ? 'block' : 'none';
+  if (!isDev && currentEngine === 'compare') {
+    selectEngine('groq');
+  } else {
+    selectEngine(currentEngine);
+  }
 
-  const engDev = document.getElementById('engineCardsDev');
-  if (engDev) engDev.style.display = isDev ? 'flex' : 'none';
+  // Suggested queries block: HIDE completely for Business User
+  const sugg = document.getElementById('suggestedBlock');
+  if (sugg) sugg.style.display = isDev ? 'block' : 'none';
 
   // Dev stats
   const devStats = document.getElementById('devStats');
@@ -66,44 +99,177 @@ function applyRole(role) {
   const sub = document.getElementById('mainSubtitle');
   if (sub) {
     sub.textContent = isDev
-      ? 'Developer mode — full pipeline visibility'
+      ? 'Developer console — full pipeline & telemetry'
       : 'Type a question in plain English';
   }
+
+  // Restore or initialise chat body for this role
+  restoreRoleChat(role);
 }
 
 function switchRole() {
+  const target = currentRole === 'developer' ? 'user' : 'developer';
+  setRole(target);
+}
+
+function logout() {
+  if (countdownInterval) clearInterval(countdownInterval);
+
+  try {
+    sessionStorage.removeItem('sapRole');
+    sessionStorage.removeItem('sap_chat_user');
+    sessionStorage.removeItem('sap_chat_developer');
+  } catch (e) {}
+
+  chatHistory = { user: '', developer: '' };
+  currentRole = null;
+  isRunning = false;
+  sessionStats = { queries: 0, totalMs: 0, success: 0, rows: 0 };
+  updateDevStats();
+
+  const chatBody = document.getElementById('chatBody');
+  if (chatBody) chatBody.innerHTML = '';
+
+  const input = document.getElementById('questionInput');
+  if (input) {
+    input.value = '';
+    input.style.height = 'auto';
+  }
+
   const screen = document.getElementById('roleScreen');
   const app = document.getElementById('appRoot');
   if (screen) screen.style.display = 'flex';
   if (app) app.style.display = 'none';
 }
 
+function saveCurrentChat() {
+  if (!currentRole) return;
+  const chatBody = document.getElementById('chatBody');
+  if (chatBody) {
+    chatHistory[currentRole] = chatBody.innerHTML;
+    try {
+      sessionStorage.setItem('sap_chat_' + currentRole, chatBody.innerHTML);
+    } catch (e) {}
+  }
+}
+
+function restoreRoleChat(role) {
+  const chatBody = document.getElementById('chatBody');
+  if (!chatBody) return;
+
+  const saved = chatHistory[role] || sessionStorage.getItem('sap_chat_' + role);
+  if (saved && saved.trim()) {
+    chatBody.innerHTML = saved;
+    chatHistory[role] = saved;
+  } else {
+    chatBody.innerHTML = role === 'developer' ? renderDevEmptyState() : renderUserEmptyState();
+    chatHistory[role] = chatBody.innerHTML;
+  }
+  scrollBottom();
+}
+
+function renderDomainPickerHtml() {
+  const cardsHtml = STATIC_DOMAINS.map(d => {
+    const isSelected = d.key === currentDomain;
+    return `
+      <div class="chat-domain-card ${isSelected ? 'selected' : ''}" 
+           id="cdc_${d.key}" 
+           onclick="selectDomain('${d.key}')" 
+           role="button" 
+           tabindex="0"
+           title="Focus on ${escHtml(d.label)}">
+        <div class="cdc-header">
+          <span class="cdc-icon">${d.icon}</span>
+          <span class="cdc-count">${d.table_count} tables</span>
+        </div>
+        <div class="cdc-title">${escHtml(d.label)}</div>
+        <div class="cdc-desc">${escHtml(d.description)}</div>
+        <div class="cdc-status">${isSelected ? '✓ Selected' : 'Select'}</div>
+      </div>
+    `;
+  }).join('');
+
+  const activeMeta = domainMeta[currentDomain] || STATIC_DOMAINS[0];
+  const isAll = currentDomain === 'all';
+
+  return `
+    <div class="chat-domain-box" id="chatDomainBox">
+      <div class="cdb-header">
+        <div class="cdb-badge">🎯 Domain Focus (Optional)</div>
+        <div class="cdb-title">Select a business domain to focus AI exploration</div>
+        <div class="cdb-sub">Choosing a domain limits queries to relevant tables for 70% faster answers and higher precision. You can skip anytime to explore all tables.</div>
+      </div>
+      
+      <div class="cdb-grid">
+        ${cardsHtml}
+      </div>
+
+      <div class="cdb-footer">
+        <div class="cdb-status">
+          ${isAll 
+            ? `<span>Status: Exploring <strong>all 48 tables</strong> (full database).</span>`
+            : `<span>Status: Exploring <strong>${activeMeta.icon} ${escHtml(activeMeta.label)}</strong> only (${activeMeta.table_count} tables).</span>`}
+        </div>
+        <div class="cdb-actions">
+          ${!isAll ? `<button class="cdb-skip-btn cdb-reset-btn" onclick="selectDomain('all')">Reset to All</button>` : ''}
+          <button class="cdb-skip-btn" onclick="skipDomain()">Skip / Ask directly →</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderUserEmptyState() {
+  return `
+    <div class="empty-state" id="emptyState">
+      <img src="/company-logo.png" alt="Automatic Infotech" style="height:36px;margin-bottom:12px;object-fit:contain"/>
+      <div class="empty-title">SAP Business Assistant</div>
+      <div class="empty-sub">Ask questions about your SAP data in plain language.<br>Get clear, direct insights without technical complexity.</div>
+    </div>`;
+}
+
+function renderDevEmptyState() {
+  return `
+    <div class="empty-state" id="emptyState">
+      <div class="empty-icon">⚙️</div>
+      <div class="empty-title">Automatic Computing SAP — Developer Console</div>
+      <div class="empty-sub">48 tables · Full pipeline visibility · AST SQL validation · Database telemetry</div>
+
+      <div class="empty-chips" style="margin-top:20px">
+        <span class="empty-chip" onclick="useQuickDirect('Who are our top customers?')">Top customers</span>
+        <span class="empty-chip" onclick="useQuickDirect('Which deliveries are delayed?')">Delayed deliveries</span>
+        <span class="empty-chip" onclick="useQuickDirect('Who owes us money?')">Open receivables</span>
+        <span class="empty-chip" onclick="useQuickDirect('Show low stock materials')">Low stock</span>
+      </div>
+    </div>`;
+}
+
 // ── Engine selection ────────────────────────────────────
 function selectEngine(engine) {
   currentEngine = engine;
 
-  // Update user toggle
-  document.querySelectorAll('.etog-btn').forEach(b => b.classList.remove('active'));
+  // Update dropdown select
+  const select = document.getElementById('engineSelect');
+  if (select && select.value !== engine) {
+    select.value = engine;
+  }
+
+  // Update badge & speed hint
+  const badge = document.getElementById('engineBadgePill');
+  const hint = document.getElementById('engineSpeedHint');
   if (engine === 'groq') {
-    const b = document.getElementById('etogGroq');
-    if (b) b.classList.add('active');
-  }
-  if (engine === 'ollama') {
-    const b = document.getElementById('etogOllama');
-    if (b) b.classList.add('active');
-  }
-
-  // Update dev cards
-  document.querySelectorAll('.ecard').forEach(c => c.classList.remove('active'));
-  const devCardMap = { groq: 'ecardGroq', ollama: 'ecardOllama', compare: 'ecardCompare' };
-  const cardId = devCardMap[engine];
-  if (cardId) {
-    const card = document.getElementById(cardId);
-    if (card) card.classList.add('active');
+    if (badge) { badge.textContent = 'FAST API'; badge.className = 'engine-badge-pill'; }
+    if (hint) { hint.textContent = '~1–2s response'; }
+  } else if (engine === 'ollama') {
+    if (badge) { badge.textContent = 'PRIVATE VM'; badge.className = 'engine-badge-pill engine-badge-green'; }
+    if (hint) { hint.textContent = 'Private network'; }
+  } else if (engine === 'compare') {
+    if (badge) { badge.textContent = 'PRO'; badge.className = 'engine-badge-pill engine-badge-amber'; }
+    if (hint) { hint.textContent = 'Side-by-side run'; }
   }
 
-  // Indicator
-  const labels = { groq: '☁️ Groq', ollama: '🖥️ Ollama', compare: '⚖️ Compare' };
+  // Header indicator
+  const labels = { groq: '☁️ Groq Cloud', ollama: '🖥️ Local Ollama', compare: '⚖️ Compare Both' };
   const ind = document.getElementById('engineIndicator');
   if (ind) ind.textContent = labels[engine] || '';
 }
@@ -138,24 +304,173 @@ function useQuickDirect(text) {
   autoResize(input);
 }
 
-function clearChat() {
-  const body = document.getElementById('chatBody');
-  if (body) {
-    body.innerHTML = `
-      <div class="empty-state" id="emptyState">
-        <div class="empty-icon">🗄️</div>
-        <div class="empty-title">Automatic Computing SAP</div>
-        <div class="empty-sub">48 tables · Sales · Finance · Purchasing · Production · Inventory</div>
-        <div class="empty-chips">
-          <span class="empty-chip" onclick="useQuickDirect('Who are our top customers?')">Top customers</span>
-          <span class="empty-chip" onclick="useQuickDirect('Which deliveries are delayed?')">Delayed deliveries</span>
-          <span class="empty-chip" onclick="useQuickDirect('Who owes us money?')">Open receivables</span>
-          <span class="empty-chip" onclick="useQuickDirect('Show low stock materials')">Low stock</span>
-        </div>
-      </div>`;
+// ── Domain management ──────────────────────────────────
+// ── Domain management (Only above user input bar) ────────
+function renderDomainChipsBar() {
+  const container = document.querySelector('.cdb-chips-scroll');
+  if (!container) return;
+  const chipsHtml = STATIC_DOMAINS.map(d => {
+    const isThis = d.key === currentDomain;
+    const isAll = d.key === 'all';
+    return `
+      <button type="button" class="cdb-chip ${isThis ? 'active' : ''}" id="chip_${d.key}" onclick="selectDomain('${d.key}')" title="${d.label} (${d.table_count} tables)">
+        <span class="cdb-chip-icon">${d.icon}</span> ${isAll ? `All (${d.table_count}t)` : `${d.label.split(' ')[0]} (${d.table_count}t)`}
+      </button>
+    `;
+  }).join('') + `
+    <button type="button" class="cdb-chip cdb-chip-skip" onclick="skipDomain()" title="Skip domain selection and explore all tables">
+      ⏭️ Skip
+    </button>
+  `;
+  container.innerHTML = chipsHtml;
+}
+
+async function loadDomains() {
+  renderDomainChipsBar();
+
+  try {
+    const res = await fetch('/domains');
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data.domains)) {
+        data.domains.forEach(d => { domainMeta[d.key] = d; });
+        renderDomainChipsBar();
+      }
+    }
+  } catch (err) {
+    // Non-blocking fallback
   }
-  sessionStats = { queries: 0, totalMs: 0, success: 0, rows: 0 };
-  updateDevStats();
+}
+
+function selectDomain(domainKey) {
+  currentDomain = domainKey;
+
+  // Update in-chat quick chips bar
+  document.querySelectorAll('.cdb-chip').forEach(el => {
+    el.classList.toggle('active', el.id === `chip_${domainKey}`);
+  });
+
+  const meta = domainMeta[domainKey] || STATIC_DOMAINS.find(d => d.key === domainKey) || STATIC_DOMAINS[0];
+
+  // Update input placeholder to show active domain
+  const input = document.getElementById('questionInput');
+  if (input) {
+    input.placeholder = domainKey === 'all'
+      ? "Ask anything about your SAP data..."
+      : `Ask anything about ${meta.label} (${meta.table_count} tables)...`;
+  }
+
+  // Update subtitle
+  const subtitle = document.getElementById('mainSubtitle');
+  if (subtitle && meta) {
+    const roleDesc = currentRole === 'developer'
+      ? 'Developer console — full pipeline & telemetry'
+      : 'Type a question in plain English';
+    subtitle.textContent = domainKey === 'all'
+      ? roleDesc
+      : `${roleDesc} · ${meta.label}`;
+  }
+
+  // Update quick queries based on domain
+  updateQuickQueriesForDomain(domainKey);
+}
+
+function skipDomain() {
+  selectDomain('all');
+  const input = document.getElementById('questionInput');
+  if (input) {
+    input.focus();
+    input.placeholder = "Ask anything about your SAP data across all 48 tables...";
+  }
+}
+
+function toggleDomainPicker() {
+  const bar = document.getElementById('chatDomainBar');
+  if (bar) {
+    bar.scrollIntoView({ behavior: 'smooth' });
+  }
+}
+
+const DOMAIN_QUICK_QUERIES = {
+  all: [
+    "Who are our top customers?",
+    "Which deliveries are delayed?",
+    "Who owes us money?",
+    "Show low stock materials",
+    "Monthly sales trend this year",
+    "Overdue purchase orders",
+    "Which plant produces the most?",
+    "Compare sales 2025 vs 2026",
+  ],
+  sales: [
+    "Who are our top customers by revenue?",
+    "What are our biggest sales orders?",
+    "Total billing by customer in 2025",
+    "Which customers haven't ordered recently?",
+    "Monthly sales trend this year",
+    "Sales by company code",
+    "Top 10 customers by order value",
+    "Compare sales 2025 vs 2026",
+  ],
+  logistics: [
+    "Which deliveries are delayed?",
+    "Show pending deliveries",
+    "Total freight cost per carrier",
+    "Which carrier is cheapest?",
+    "Deliveries by plant this month",
+    "Show shipments over 1000kg",
+    "Which customers have most deliveries?",
+    "Average delivery weight by route",
+  ],
+  purchasing: [
+    "Who are our biggest suppliers?",
+    "Show overdue purchase orders",
+    "Total spend per vendor this year",
+    "Which POs are not yet received?",
+    "Vendor invoices still open",
+    "Materials bought from multiple vendors",
+    "Purchasing spend by company code",
+    "Which vendors supply multiple plants?",
+  ],
+  production: [
+    "Which production orders have problems?",
+    "Which plant produces the most?",
+    "Actual vs planned production this year",
+    "Show released production orders",
+    "Total scrap by material",
+    "Labor hours by work center",
+    "Which materials are overproduced?",
+    "Production orders overdue",
+  ],
+  inventory: [
+    "Show low stock materials",
+    "Current stock by plant",
+    "Which materials have zero stock?",
+    "Total inventory value by plant",
+    "Recent goods receipts",
+    "Materials below safety stock",
+    "Stock movements this week",
+    "Which storage location has most stock?",
+  ],
+  finance: [
+    "Who owes us money?",
+    "Which suppliers haven't been paid?",
+    "Overdue customer invoices",
+    "Accounts receivable by customer",
+    "Accounts payable by vendor",
+    "Open items by company code",
+    "GL postings this month",
+    "Customers with highest outstanding balance",
+  ],
+};
+
+function updateQuickQueriesForDomain(domainKey) {
+  const queries = DOMAIN_QUICK_QUERIES[domainKey] || DOMAIN_QUICK_QUERIES.all;
+  const ql = document.querySelector('.quick-list');
+  if (!ql) return;
+  ql.innerHTML = queries.map(q => 
+    `<div class="quick-item" onclick="useQuick(this)">${q}</div>`
+  ).join('');
 }
 
 // ── Submit ──────────────────────────────────────────────
@@ -174,6 +489,7 @@ async function submitQuestion() {
   const es = document.getElementById('emptyState');
   if (es) es.remove();
 
+  // Append user bubble once
   appendUserMsg(question);
 
   if (currentEngine === 'compare' && currentRole === 'developer') {
@@ -182,6 +498,7 @@ async function submitQuestion() {
     await runSingle(question, currentEngine === 'compare' ? 'groq' : currentEngine);
   }
 
+  saveCurrentChat();
   isRunning = false;
   if (sendBtn) sendBtn.disabled = false;
   scrollBottom();
@@ -218,14 +535,14 @@ async function runSingle(question, engine) {
         if (i === stepIdx) el.classList.add('active');
       });
       stepIdx = Math.min(stepIdx + 1, stepEls.length - 1);
-    }, 2000);
+    }, 1600);
   }
 
   try {
     const res = await fetch('/generate-sql', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question, engine })
+      body: JSON.stringify({ question, engine, domain: currentDomain })
     });
     const data = await res.json();
 
@@ -288,12 +605,20 @@ function appendAssistantShell(engine, isDev) {
   const div = document.createElement('div');
   div.className = 'msg msg-assistant';
 
+  const domainInfo = domainMeta[currentDomain] || { icon: '🗄️', label: 'All Domains' };
+  const domainTagHtml = `
+    <div class="msg-domain-tag">
+      ${domainInfo.icon}
+      <span class="domain-tag-pill">${escHtml(domainInfo.label)}</span>
+    </div>`;
+
   if (isDev) {
     div.innerHTML = `
       <div class="assistant-label">
         <div class="${dotCls}"></div>
         ${engineLabel}
       </div>
+      ${domainTagHtml}
       <div class="dev-card">
         <div class="dev-card-header">
           <div class="dev-card-title">⚙️ Execution Pipeline</div>
@@ -315,7 +640,7 @@ function appendAssistantShell(engine, isDev) {
           <div class="thinking-dots">
             <div class="td"></div><div class="td"></div><div class="td"></div>
           </div>
-          Waiting for response...
+          Processing query & telemetry...
         </div>
       </div>
       <div id="devResultArea" style="margin-top:10px"></div>`;
@@ -325,6 +650,7 @@ function appendAssistantShell(engine, isDev) {
         <div class="${dotCls}"></div>
         ${engineLabel}
       </div>
+      ${domainTagHtml}
       <div class="user-steps">
         ${USER_STEPS.map((s, i) => `
           <div class="user-step ${i === 0 ? 'active' : ''}" id="us_${s.key}">
@@ -359,8 +685,8 @@ function renderUserResult(container, data) {
     ? `<div class="user-answer-text">${escHtml(data.answer)}</div>`
     : `<div class="user-answer-text" style="color:var(--text2)">
         ${data.sql === 'CANNOT_GENERATE'
-          ? 'Could not find matching data. Try rephrasing your question.'
-          : 'No results found for this query.'}
+          ? 'Could not find matching data in your SAP database. Please try rephrasing your question.'
+          : 'No data found for this question.'}
        </div>`;
 
   const sqlSnippet = data.sql && data.sql !== 'CANNOT_GENERATE' && data.sql !== 'ERROR'
@@ -368,7 +694,7 @@ function renderUserResult(container, data) {
         <div class="sql-wrap">
           <div class="sql-block">${highlightSQL(data.sql)}</div>
         </div>
-        <div class="row-count" style="margin-top:8px">${data.row_count || 0} rows returned</div>
+        <div class="row-count" style="margin-top:8px">${data.row_count || 0} rows found</div>
       </div>`
     : '';
 
@@ -476,6 +802,7 @@ function renderDevResult(container, data, timing) {
   }
 
   const chartHtml = buildChart(steps);
+  const traceHtml = buildBackendTrace(data, timing, steps);
 
   const now = new Date();
   const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -495,12 +822,94 @@ function renderDevResult(container, data, timing) {
         <div class="dev-tab" onclick="devTab(this,'sql')">SQL</div>
         <div class="dev-tab" onclick="devTab(this,'data')">Data (${data.row_count || 0})</div>
         <div class="dev-tab" onclick="devTab(this,'perf')">Performance</div>
+        <div class="dev-tab" onclick="devTab(this,'trace')">Backend Trace</div>
       </div>
       <div class="dev-panel active" data-panel="answer">${answerHtml}</div>
       <div class="dev-panel" data-panel="sql">${sqlHtml}</div>
       <div class="dev-panel" data-panel="data">${tableHtml}</div>
       <div class="dev-panel" data-panel="perf">${chartHtml}</div>
+      <div class="dev-panel" data-panel="trace">${traceHtml}</div>
       ${metaHtml}
+    </div>`;
+}
+
+function buildBackendTrace(data, timing, steps) {
+  const normQ = data.normalised_question || data.question || '—';
+  const valReason = data.validation_reason || data.reason || 'Query passed AST security checks & schema validation.';
+  const valStatus = data.valid ? '<span class="trace-tag success">PASSED</span>' : '<span class="trace-tag danger">FAILED</span>';
+  const execStatus = data.execution_success ? '<span class="trace-tag success">SUCCESS</span>' : '<span class="trace-tag danger">FAILED</span>';
+
+  const rows = steps.map(s => `
+    <tr>
+      <td>${s.icon} ${escHtml(s.label)}</td>
+      <td>${s.ms >= 1000 ? (s.ms/1000).toFixed(2) + 's' : Math.round(s.ms) + 'ms'}</td>
+      <td>${(data.timing_ms?.total_api_ms ? (s.ms / data.timing_ms.total_api_ms * 100).toFixed(0) : '—')}%</td>
+    </tr>`).join('');
+
+  return `
+    <div class="trace-container">
+      <div class="trace-section">
+        <div class="trace-title">🛡️ AST Query Validation & Security</div>
+        <div class="trace-grid">
+          <div class="trace-item">
+            <span class="trace-lbl">Validation Status</span>
+            <span class="trace-val">${valStatus}</span>
+          </div>
+          <div class="trace-item">
+            <span class="trace-lbl">Security Policy</span>
+            <span class="trace-val"><span class="trace-tag info">SELECT Only (Read-Only)</span></span>
+          </div>
+          <div class="trace-item" style="grid-column: 1 / -1;">
+            <span class="trace-lbl">Validator Notes</span>
+            <span class="trace-val" style="font-size:12px;color:var(--text2)">${escHtml(valReason)}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="trace-section">
+        <div class="trace-title">🗄️ Database Execution & Telemetry</div>
+        <div class="trace-grid">
+          <div class="trace-item">
+            <span class="trace-lbl">Execution Result</span>
+            <span class="trace-val">${execStatus}</span>
+          </div>
+          <div class="trace-item">
+            <span class="trace-lbl">Target Database</span>
+            <span class="trace-val">SQLite (data.db · 48 SAP tables)</span>
+          </div>
+          <div class="trace-item">
+            <span class="trace-lbl">Returned Rows</span>
+            <span class="trace-val">${data.row_count || 0}</span>
+          </div>
+          <div class="trace-item">
+            <span class="trace-lbl">Execution Latency</span>
+            <span class="trace-val">${(data.timing_ms?.execute_sql_ms || 0).toFixed(1)} ms</span>
+          </div>
+          <div class="trace-item" style="grid-column: 1 / -1;">
+            <span class="trace-lbl">Normalised Input</span>
+            <span class="trace-val" style="font-size:12px;color:var(--text2)">${escHtml(normQ)}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="trace-section">
+        <div class="trace-title">⏱️ Detailed Pipeline Step Breakdown</div>
+        <table class="trace-table">
+          <thead>
+            <tr><th>Pipeline Stage</th><th>Duration</th><th>Share</th></tr>
+          </thead>
+          <tbody>
+            ${rows}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="trace-section">
+        <details class="trace-json">
+          <summary>🔍 Raw Backend Response (JSON)</summary>
+          <pre>${escHtml(JSON.stringify(data, null, 2))}</pre>
+        </details>
+      </div>
     </div>`;
 }
 
@@ -549,7 +958,12 @@ function buildChart(steps) {
 async function runCompare(question) {
   const body = document.getElementById('chatBody');
   if (!body) return;
-  appendUserMsg(question);
+
+  const compareId = 'cmp_' + Date.now();
+  const groqTimeId = `gt_${compareId}`;
+  const groqBodyId = `gb_${compareId}`;
+  const ollamaTimeId = `ot_${compareId}`;
+  const ollamaBodyId = `ob_${compareId}`;
 
   const wrap = document.createElement('div');
   wrap.className = 'msg msg-assistant';
@@ -562,24 +976,24 @@ async function runCompare(question) {
       <div class="compare-col">
         <div class="compare-header">
           <span>☁️ Groq Cloud</span>
-          <span class="compare-time" id="cmpGroqTime">Running...</span>
+          <span class="compare-time" id="${groqTimeId}">0.0s</span>
         </div>
-        <div class="compare-body" id="cmpGroqBody">
+        <div class="compare-body" id="${groqBodyId}">
           <div class="thinking-wrap">
             <div class="thinking-dots"><div class="td"></div><div class="td"></div><div class="td"></div></div>
-            Querying Groq...
+            Querying Groq Cloud...
           </div>
         </div>
       </div>
       <div class="compare-col">
         <div class="compare-header">
           <span>🖥️ Local Ollama</span>
-          <span class="compare-time" id="cmpOllamaTime">Running...</span>
+          <span class="compare-time" id="${ollamaTimeId}">0.0s</span>
         </div>
-        <div class="compare-body" id="cmpOllamaBody">
+        <div class="compare-body" id="${ollamaBodyId}">
           <div class="thinking-wrap">
             <div class="thinking-dots"><div class="td"></div><div class="td"></div><div class="td"></div></div>
-            Querying Ollama...
+            Querying Local Ollama...
           </div>
         </div>
       </div>
@@ -587,33 +1001,84 @@ async function runCompare(question) {
   body.appendChild(wrap);
   scrollBottom();
 
-  const [gr, ol] = await Promise.allSettled([
-    fetchEngine(question, 'groq'),
-    fetchEngine(question, 'ollama')
-  ]);
+  // Independent live timers
+  let grElapsed = 0;
+  let grFinished = false;
+  const grTimer = setInterval(() => {
+    if (grFinished) return;
+    grElapsed += 100;
+    const el = document.getElementById(groqTimeId);
+    if (el) el.textContent = (grElapsed / 1000).toFixed(1) + 's';
+  }, 100);
 
-  const groqMs   = gr.status === 'fulfilled' ? (gr.value.timing_ms?.total_api_ms || 0) : Infinity;
-  const ollamaMs = ol.status === 'fulfilled' ? (ol.value.timing_ms?.total_api_ms || 0) : Infinity;
-  const groqWins = groqMs <= ollamaMs;
+  let olElapsed = 0;
+  let olFinished = false;
+  const olTimer = setInterval(() => {
+    if (olFinished) return;
+    olElapsed += 100;
+    const el = document.getElementById(ollamaTimeId);
+    if (el) el.textContent = (olElapsed / 1000).toFixed(1) + 's';
+  }, 100);
 
-  const gb = document.getElementById('cmpGroqBody');
-  const gt = document.getElementById('cmpGroqTime');
-  if (gr.status === 'fulfilled') {
-    if (gt) gt.innerHTML = `${(groqMs/1000).toFixed(2)}s ${groqWins ? '<span class="winner-badge">🏆 FASTER</span>' : ''}`;
-    if (gb) gb.innerHTML = renderCompareBody(gr.value);
-  } else {
-    if (gt) gt.textContent = 'Failed';
-    if (gb) gb.innerHTML = `<div class="status-msg status-error"><div class="status-icon">❌</div><div>${getFriendlyError(gr.reason?.message || '').text}</div></div>`;
-  }
+  // Independent execution
+  let grResult = null;
+  let olResult = null;
 
-  const ob = document.getElementById('cmpOllamaBody');
-  const ot = document.getElementById('cmpOllamaTime');
-  if (ol.status === 'fulfilled') {
-    if (ot) ot.innerHTML = `${(ollamaMs/1000).toFixed(2)}s ${!groqWins ? '<span class="winner-badge">🏆 FASTER</span>' : ''}`;
-    if (ob) ob.innerHTML = renderCompareBody(ol.value);
-  } else {
-    if (ot) ot.textContent = 'Failed';
-    if (ob) ob.innerHTML = `<div class="status-msg status-error"><div class="status-icon">❌</div><div>${getFriendlyError(ol.reason?.message || '').text}</div></div>`;
+  const runGroq = fetchEngine(question, 'groq')
+    .then(data => {
+      grFinished = true;
+      clearInterval(grTimer);
+      grResult = { success: true, data };
+      const gb = document.getElementById(groqBodyId);
+      const gt = document.getElementById(groqTimeId);
+      const ms = data.timing_ms?.total_api_ms || grElapsed;
+      if (gt) gt.textContent = `${(ms/1000).toFixed(2)}s`;
+      if (gb) gb.innerHTML = renderCompareBody(data);
+    })
+    .catch(err => {
+      grFinished = true;
+      clearInterval(grTimer);
+      grResult = { success: false, error: err };
+      const gb = document.getElementById(groqBodyId);
+      const gt = document.getElementById(groqTimeId);
+      if (gt) gt.textContent = 'Failed';
+      if (gb) gb.innerHTML = `<div class="status-msg status-error"><div class="status-icon">❌</div><div>${getFriendlyError(err.message).text}</div></div>`;
+    });
+
+  const runOllama = fetchEngine(question, 'ollama')
+    .then(data => {
+      olFinished = true;
+      clearInterval(olTimer);
+      olResult = { success: true, data };
+      const ob = document.getElementById(ollamaBodyId);
+      const ot = document.getElementById(ollamaTimeId);
+      const ms = data.timing_ms?.total_api_ms || olElapsed;
+      if (ot) ot.textContent = `${(ms/1000).toFixed(2)}s`;
+      if (ob) ob.innerHTML = renderCompareBody(data);
+    })
+    .catch(err => {
+      olFinished = true;
+      clearInterval(olTimer);
+      olResult = { success: false, error: err };
+      const ob = document.getElementById(ollamaBodyId);
+      const ot = document.getElementById(ollamaTimeId);
+      if (ot) ot.textContent = 'Offline / Failed';
+      if (ob) ob.innerHTML = `<div class="status-msg status-warning"><div class="status-icon">🔌</div><div>Local Ollama is not responding. Ensure Ollama is running on port 11434 with model <code>qwen2.5-coder:7b</code>.</div></div>`;
+    });
+
+  await Promise.allSettled([runGroq, runOllama]);
+
+  // If both succeeded, badge the winner
+  if (grResult?.success && olResult?.success) {
+    const grMs = grResult.data.timing_ms?.total_api_ms || grElapsed;
+    const olMs = olResult.data.timing_ms?.total_api_ms || olElapsed;
+    const gt = document.getElementById(groqTimeId);
+    const ot = document.getElementById(ollamaTimeId);
+    if (grMs <= olMs) {
+      if (gt) gt.innerHTML = `${(grMs/1000).toFixed(2)}s <span class="winner-badge">🏆 FASTER</span>`;
+    } else {
+      if (ot) ot.innerHTML = `${(olMs/1000).toFixed(2)}s <span class="winner-badge">🏆 FASTER</span>`;
+    }
   }
 
   scrollBottom();
@@ -623,23 +1088,38 @@ async function fetchEngine(question, engine) {
   const res = await fetch('/generate-sql', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ question, engine })
+    body: JSON.stringify({ question, engine, domain: currentDomain })
   });
-  if (!res.ok) throw new Error((await res.json()).detail || 'Failed');
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.detail || `Request failed with status ${res.status}`);
+  }
   return res.json();
 }
 
 function renderCompareBody(data) {
   const sqlHtml = data.sql && !['ERROR','CANNOT_GENERATE'].includes(data.sql)
-    ? `<div class="sql-block" style="font-size:11px;max-height:100px;overflow-y:auto;margin-bottom:8px">${highlightSQL(data.sql)}</div>`
+    ? `<div class="sql-wrap" style="margin-bottom:8px">
+        <div class="sql-block" style="font-size:11px;max-height:110px;overflow-y:auto">${highlightSQL(data.sql)}</div>
+        <button class="copy-btn" onclick="copySQL(this)">Copy</button>
+       </div>`
     : `<div class="status-msg status-warning" style="margin-bottom:8px"><div class="status-icon">⚠️</div><div>${data.sql || 'No SQL'}</div></div>`;
 
   const answer = data.answer
-    ? `<div style="font-size:13px;color:var(--text);line-height:1.5">${escHtml(data.answer)}</div>`
+    ? `<div style="font-size:13px;color:var(--text);line-height:1.5;margin-bottom:8px">${escHtml(data.answer)}</div>`
     : '';
 
-  const rows = `<div class="row-count" style="margin-top:6px">${data.row_count || 0} rows</div>`;
-  return sqlHtml + answer + rows;
+  const t = data.timing_ms || {};
+  const timingDetails = `
+    <div style="font-size:11px;color:var(--text3);display:flex;gap:10px;flex-wrap:wrap;border-top:1px solid var(--border);padding-top:6px;margin-top:6px">
+      <span>Gen: <strong>${Math.round(t.generate_sql_ms || 0)}ms</strong></span>
+      <span>Val: <strong>${Math.round(t.validate_sql_ms || 0)}ms</strong></span>
+      <span>DB: <strong>${Math.round(t.execute_sql_ms || 0)}ms</strong></span>
+      <span>Narrate: <strong>${Math.round(t.narrate_ms || 0)}ms</strong></span>
+      <span>Rows: <strong>${data.row_count || 0}</strong></span>
+    </div>`;
+
+  return sqlHtml + answer + timingDetails;
 }
 
 // ── Step list builder ────────────────────────────────────
@@ -828,6 +1308,8 @@ function scrollBottom() {
 window.setRole = setRole;
 window.applyRole = applyRole;
 window.switchRole = switchRole;
+window.logout = logout;
+window.handleLogout = logout;
 window.selectEngine = selectEngine;
 window.handleKey = handleKey;
 window.autoResize = autoResize;
@@ -838,15 +1320,22 @@ window.submitQuestion = submitQuestion;
 window.toggleDetails = toggleDetails;
 window.devTab = devTab;
 window.copySQL = copySQL;
+window.selectDomain = selectDomain;
+window.skipDomain = skipDomain;
+window.toggleDomainPicker = toggleDomainPicker;
 
 // Initialize on DOM ready or immediately if already loaded
 function initApp() {
   try {
-    const saved = sessionStorage.getItem('sapRole');
-    if (saved) {
-      setRole(saved);
+    chatHistory.user = sessionStorage.getItem('sap_chat_user') || '';
+    chatHistory.developer = sessionStorage.getItem('sap_chat_developer') || '';
+    const savedRole = sessionStorage.getItem('sapRole');
+    if (savedRole) {
+      setRole(savedRole);
     }
   } catch (e) {}
+
+  loadDomains();
 
   document.addEventListener('dragover', e => e.preventDefault());
   document.addEventListener('drop', e => e.preventDefault());

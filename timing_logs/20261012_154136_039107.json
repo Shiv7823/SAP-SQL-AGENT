@@ -1,0 +1,33 @@
+{
+  "question": "Show top 5 customers by sales",
+  "session_id": "20261012_154136_039107",
+  "total_pipeline_ms": 678.55,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 2.71,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 3.06,
+      "extra": {}
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 672.48,
+      "extra": {}
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.22,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.0,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}

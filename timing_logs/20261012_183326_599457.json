@@ -1,0 +1,33 @@
+{
+  "question": "when was maximum sales",
+  "session_id": "20261012_183326_599457",
+  "total_pipeline_ms": 567.69,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 0.32,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 1.02,
+      "extra": {}
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 565.04,
+      "extra": {}
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.26,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.13,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}

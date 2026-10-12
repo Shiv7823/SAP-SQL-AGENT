@@ -43,16 +43,16 @@ def call_llm(prompt: str) -> str:
 def call_llm_smart(full_prompt: str, short_prompt: str) -> str:
     """
     Use Groq with short prompt if API key available.
-    Fall back to Ollama with full prompt if Groq fails.
+    Fall back to Ollama with short prompt if Groq fails.
     """
     if GROQ_API_KEY:
         try:
             return _call_groq(short_prompt)
         except Exception as e:
             print(f"[GROQ] Failed: {e} — falling back to Ollama")
-            return _call_ollama(full_prompt)
+            return _call_ollama(short_prompt)
     else:
-        return _call_ollama(full_prompt)
+        return _call_ollama(short_prompt)
 
 
 def _call_groq(prompt: str) -> str:
@@ -67,7 +67,9 @@ def _call_groq(prompt: str) -> str:
         "temperature": 0,
         "max_tokens": 500
     }
-    r = httpx.post(url, headers=headers, json=payload, timeout=30.0)
+    timeout_cfg = httpx.Timeout(45.0, connect=10.0)
+    # verify=False prevents SSL failures behind corporate proxies / inspection
+    r = httpx.post(url, headers=headers, json=payload, timeout=timeout_cfg, verify=False)
     r.raise_for_status()
     return r.json()["choices"][0]["message"]["content"].strip()
 
@@ -81,7 +83,8 @@ def _call_ollama(prompt: str) -> str:
         "max_tokens": 500,
         "stream": False
     }
-    timeout_cfg = httpx.Timeout(45.0, connect=5.0)
+    # 300s timeout — remote Ollama VM (7B model) can take 2-4 min on large prompts
+    timeout_cfg = httpx.Timeout(300.0, connect=10.0)
     r = httpx.post(url, json=payload, timeout=timeout_cfg)
     r.raise_for_status()
     return r.json()["choices"][0]["message"]["content"].strip()
@@ -117,7 +120,11 @@ def clean_sql(raw_text: str) -> str:
     return text
 
 
-def generate_sql(question: str, engine: str = "groq") -> dict:
+def generate_sql(
+    question: str, 
+    engine: str = "groq",
+    domain: str = "all"
+) -> dict:
     timer = PipelineTimer(question=question)
 
     try:
@@ -126,13 +133,13 @@ def generate_sql(question: str, engine: str = "groq") -> dict:
         timer.end("alias_normalise")
 
         timer.start("prompt_assembly")
-        full_prompt = build_prompt(question)
-        short_prompt = build_prompt_short(question)
+        full_prompt = build_prompt(question, domain_key=domain)
+        short_prompt = build_prompt_short(question, domain_key=domain)
         timer.end("prompt_assembly")
 
         timer.start("llm_inference")
         if engine == "ollama":
-            raw_output = _call_ollama(full_prompt)
+            raw_output = _call_ollama(short_prompt)
         else:
             raw_output = call_llm_smart(full_prompt, short_prompt)
         timer.end("llm_inference")
@@ -150,6 +157,7 @@ def generate_sql(question: str, engine: str = "groq") -> dict:
             "question": question,
             "normalised_question": norm_question,
             "sql": sql_result,
+            "domain": domain,
             "timing": timing_report
         }
 
@@ -159,6 +167,7 @@ def generate_sql(question: str, engine: str = "groq") -> dict:
             "question": question,
             "normalised_question": "",
             "sql": "ERROR",
+            "domain": domain,
             "error": str(e),
             "timing": timer.report()
         }

@@ -1,0 +1,33 @@
+{
+  "question": "why they are most demanded",
+  "session_id": "20261012_181010_886957",
+  "total_pipeline_ms": 533.97,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 1.36,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 3.84,
+      "extra": {}
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 526.39,
+      "extra": {}
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.29,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.09,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}

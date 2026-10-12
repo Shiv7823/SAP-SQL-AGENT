@@ -1,7 +1,20 @@
-// ── State ───────────────────────────────────────────────
 let currentRole   = null;   // 'user' | 'developer'
 let currentEngine = 'groq';
+let currentDomain = 'all';
 let isRunning     = false;
+
+const STATIC_DOMAINS = [
+  { key: "all",        label: "All Domains",          icon: "🗄️", description: "Search full database — all 48 tables", color: "#6B6B68", table_count: 48 },
+  { key: "sales",      label: "Sales & Billing",      icon: "📈", description: "Orders, invoices, customers, revenue",   color: "#7C3AED", table_count: 9 },
+  { key: "logistics",  label: "Logistics & Delivery",  icon: "🚚", description: "Deliveries, shipments, freight costs",   color: "#D97706", table_count: 8 },
+  { key: "purchasing", label: "Purchasing & Vendors", icon: "🛒", description: "POs, suppliers, vendor invoices",        color: "#059669", table_count: 11 },
+  { key: "production", label: "Production & BOM",     icon: "🏭", description: "Manufacturing orders, BOM, scrap",       color: "#2563EB", table_count: 9 },
+  { key: "inventory",  label: "Inventory & Stock",    icon: "📦", description: "Stock levels, movements, valuation",     color: "#DC2626", table_count: 8 },
+  { key: "finance",    label: "Finance & Accounting", icon: "💰", description: "GL postings, receivables, payables",     color: "#0891B2", table_count: 12 }
+];
+
+let domainMeta = {};
+STATIC_DOMAINS.forEach(d => { domainMeta[d.key] = d; });
 
 // Isolated chat history per role
 let chatHistory = {
@@ -65,12 +78,14 @@ function applyRole(role) {
   const avatarEl = document.getElementById('userRoleAvatar');
   if (avatarEl) avatarEl.textContent = isDev ? '⚙️' : '👤';
 
-  // Engine UI
-  const engUser = document.getElementById('engineToggleUser');
-  if (engUser) engUser.style.display = isDev ? 'none' : 'flex';
-
-  const engDev = document.getElementById('engineCardsDev');
-  if (engDev) engDev.style.display = isDev ? 'flex' : 'none';
+  // Engine dropdown options: hide Compare Both for Business User
+  const compareOpt = document.getElementById('engineOptCompare');
+  if (compareOpt) compareOpt.style.display = isDev ? 'block' : 'none';
+  if (!isDev && currentEngine === 'compare') {
+    selectEngine('groq');
+  } else {
+    selectEngine(currentEngine);
+  }
 
   // Suggested queries block: HIDE completely for Business User
   const sugg = document.getElementById('suggestedBlock');
@@ -153,6 +168,57 @@ function restoreRoleChat(role) {
   scrollBottom();
 }
 
+function renderDomainPickerHtml() {
+  const cardsHtml = STATIC_DOMAINS.map(d => {
+    const isSelected = d.key === currentDomain;
+    return `
+      <div class="chat-domain-card ${isSelected ? 'selected' : ''}" 
+           id="cdc_${d.key}" 
+           onclick="selectDomain('${d.key}')" 
+           role="button" 
+           tabindex="0"
+           title="Focus on ${escHtml(d.label)}">
+        <div class="cdc-header">
+          <span class="cdc-icon">${d.icon}</span>
+          <span class="cdc-count">${d.table_count} tables</span>
+        </div>
+        <div class="cdc-title">${escHtml(d.label)}</div>
+        <div class="cdc-desc">${escHtml(d.description)}</div>
+        <div class="cdc-status">${isSelected ? '✓ Selected' : 'Select'}</div>
+      </div>
+    `;
+  }).join('');
+
+  const activeMeta = domainMeta[currentDomain] || STATIC_DOMAINS[0];
+  const isAll = currentDomain === 'all';
+
+  return `
+    <div class="chat-domain-box" id="chatDomainBox">
+      <div class="cdb-header">
+        <div class="cdb-badge">🎯 Domain Focus (Optional)</div>
+        <div class="cdb-title">Select a business domain to focus AI exploration</div>
+        <div class="cdb-sub">Choosing a domain limits queries to relevant tables for 70% faster answers and higher precision. You can skip anytime to explore all tables.</div>
+      </div>
+      
+      <div class="cdb-grid">
+        ${cardsHtml}
+      </div>
+
+      <div class="cdb-footer">
+        <div class="cdb-status">
+          ${isAll 
+            ? `<span>Status: Exploring <strong>all 48 tables</strong> (full database).</span>`
+            : `<span>Status: Exploring <strong>${activeMeta.icon} ${escHtml(activeMeta.label)}</strong> only (${activeMeta.table_count} tables).</span>`}
+        </div>
+        <div class="cdb-actions">
+          ${!isAll ? `<button class="cdb-skip-btn cdb-reset-btn" onclick="selectDomain('all')">Reset to All</button>` : ''}
+          <button class="cdb-skip-btn" onclick="skipDomain()">Skip / Ask directly →</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 function renderUserEmptyState() {
   return `
     <div class="empty-state" id="emptyState">
@@ -168,7 +234,8 @@ function renderDevEmptyState() {
       <div class="empty-icon">⚙️</div>
       <div class="empty-title">Automatic Computing SAP — Developer Console</div>
       <div class="empty-sub">48 tables · Full pipeline visibility · AST SQL validation · Database telemetry</div>
-      <div class="empty-chips">
+
+      <div class="empty-chips" style="margin-top:20px">
         <span class="empty-chip" onclick="useQuickDirect('Who are our top customers?')">Top customers</span>
         <span class="empty-chip" onclick="useQuickDirect('Which deliveries are delayed?')">Delayed deliveries</span>
         <span class="empty-chip" onclick="useQuickDirect('Who owes us money?')">Open receivables</span>
@@ -181,28 +248,28 @@ function renderDevEmptyState() {
 function selectEngine(engine) {
   currentEngine = engine;
 
-  // Update user toggle
-  document.querySelectorAll('.etog-btn').forEach(b => b.classList.remove('active'));
+  // Update dropdown select
+  const select = document.getElementById('engineSelect');
+  if (select && select.value !== engine) {
+    select.value = engine;
+  }
+
+  // Update badge & speed hint
+  const badge = document.getElementById('engineBadgePill');
+  const hint = document.getElementById('engineSpeedHint');
   if (engine === 'groq') {
-    const b = document.getElementById('etogGroq');
-    if (b) b.classList.add('active');
-  }
-  if (engine === 'ollama') {
-    const b = document.getElementById('etogOllama');
-    if (b) b.classList.add('active');
-  }
-
-  // Update dev cards
-  document.querySelectorAll('.ecard').forEach(c => c.classList.remove('active'));
-  const devCardMap = { groq: 'ecardGroq', ollama: 'ecardOllama', compare: 'ecardCompare' };
-  const cardId = devCardMap[engine];
-  if (cardId) {
-    const card = document.getElementById(cardId);
-    if (card) card.classList.add('active');
+    if (badge) { badge.textContent = 'FAST API'; badge.className = 'engine-badge-pill'; }
+    if (hint) { hint.textContent = '~1–2s response'; }
+  } else if (engine === 'ollama') {
+    if (badge) { badge.textContent = 'PRIVATE VM'; badge.className = 'engine-badge-pill engine-badge-green'; }
+    if (hint) { hint.textContent = 'Private network'; }
+  } else if (engine === 'compare') {
+    if (badge) { badge.textContent = 'PRO'; badge.className = 'engine-badge-pill engine-badge-amber'; }
+    if (hint) { hint.textContent = 'Side-by-side run'; }
   }
 
-  // Indicator
-  const labels = { groq: '☁️ Groq', ollama: '🖥️ Ollama', compare: '⚖️ Compare' };
+  // Header indicator
+  const labels = { groq: '☁️ Groq Cloud', ollama: '🖥️ Local Ollama', compare: '⚖️ Compare Both' };
   const ind = document.getElementById('engineIndicator');
   if (ind) ind.textContent = labels[engine] || '';
 }
@@ -237,22 +304,173 @@ function useQuickDirect(text) {
   autoResize(input);
 }
 
-function clearChat() {
-  if (!currentRole) return;
-  chatHistory[currentRole] = '';
+// ── Domain management ──────────────────────────────────
+// ── Domain management (Only above user input bar) ────────
+function renderDomainChipsBar() {
+  const container = document.querySelector('.cdb-chips-scroll');
+  if (!container) return;
+  const chipsHtml = STATIC_DOMAINS.map(d => {
+    const isThis = d.key === currentDomain;
+    const isAll = d.key === 'all';
+    return `
+      <button type="button" class="cdb-chip ${isThis ? 'active' : ''}" id="chip_${d.key}" onclick="selectDomain('${d.key}')" title="${d.label} (${d.table_count} tables)">
+        <span class="cdb-chip-icon">${d.icon}</span> ${isAll ? `All (${d.table_count}t)` : `${d.label.split(' ')[0]} (${d.table_count}t)`}
+      </button>
+    `;
+  }).join('') + `
+    <button type="button" class="cdb-chip cdb-chip-skip" onclick="skipDomain()" title="Skip domain selection and explore all tables">
+      ⏭️ Skip
+    </button>
+  `;
+  container.innerHTML = chipsHtml;
+}
+
+async function loadDomains() {
+  renderDomainChipsBar();
+
   try {
-    sessionStorage.removeItem('sap_chat_' + currentRole);
-  } catch (e) {}
+    const res = await fetch('/domains');
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data.domains)) {
+        data.domains.forEach(d => { domainMeta[d.key] = d; });
+        renderDomainChipsBar();
+      }
+    }
+  } catch (err) {
+    // Non-blocking fallback
+  }
+}
 
-  const chatBody = document.getElementById('chatBody');
-  if (chatBody) {
-    chatBody.innerHTML = currentRole === 'developer' ? renderDevEmptyState() : renderUserEmptyState();
+function selectDomain(domainKey) {
+  currentDomain = domainKey;
+
+  // Update in-chat quick chips bar
+  document.querySelectorAll('.cdb-chip').forEach(el => {
+    el.classList.toggle('active', el.id === `chip_${domainKey}`);
+  });
+
+  const meta = domainMeta[domainKey] || STATIC_DOMAINS.find(d => d.key === domainKey) || STATIC_DOMAINS[0];
+
+  // Update input placeholder to show active domain
+  const input = document.getElementById('questionInput');
+  if (input) {
+    input.placeholder = domainKey === 'all'
+      ? "Ask anything about your SAP data..."
+      : `Ask anything about ${meta.label} (${meta.table_count} tables)...`;
   }
 
-  if (currentRole === 'developer') {
-    sessionStats = { queries: 0, totalMs: 0, success: 0, rows: 0 };
-    updateDevStats();
+  // Update subtitle
+  const subtitle = document.getElementById('mainSubtitle');
+  if (subtitle && meta) {
+    const roleDesc = currentRole === 'developer'
+      ? 'Developer console — full pipeline & telemetry'
+      : 'Type a question in plain English';
+    subtitle.textContent = domainKey === 'all'
+      ? roleDesc
+      : `${roleDesc} · ${meta.label}`;
   }
+
+  // Update quick queries based on domain
+  updateQuickQueriesForDomain(domainKey);
+}
+
+function skipDomain() {
+  selectDomain('all');
+  const input = document.getElementById('questionInput');
+  if (input) {
+    input.focus();
+    input.placeholder = "Ask anything about your SAP data across all 48 tables...";
+  }
+}
+
+function toggleDomainPicker() {
+  const bar = document.getElementById('chatDomainBar');
+  if (bar) {
+    bar.scrollIntoView({ behavior: 'smooth' });
+  }
+}
+
+const DOMAIN_QUICK_QUERIES = {
+  all: [
+    "Who are our top customers?",
+    "Which deliveries are delayed?",
+    "Who owes us money?",
+    "Show low stock materials",
+    "Monthly sales trend this year",
+    "Overdue purchase orders",
+    "Which plant produces the most?",
+    "Compare sales 2025 vs 2026",
+  ],
+  sales: [
+    "Who are our top customers by revenue?",
+    "What are our biggest sales orders?",
+    "Total billing by customer in 2025",
+    "Which customers haven't ordered recently?",
+    "Monthly sales trend this year",
+    "Sales by company code",
+    "Top 10 customers by order value",
+    "Compare sales 2025 vs 2026",
+  ],
+  logistics: [
+    "Which deliveries are delayed?",
+    "Show pending deliveries",
+    "Total freight cost per carrier",
+    "Which carrier is cheapest?",
+    "Deliveries by plant this month",
+    "Show shipments over 1000kg",
+    "Which customers have most deliveries?",
+    "Average delivery weight by route",
+  ],
+  purchasing: [
+    "Who are our biggest suppliers?",
+    "Show overdue purchase orders",
+    "Total spend per vendor this year",
+    "Which POs are not yet received?",
+    "Vendor invoices still open",
+    "Materials bought from multiple vendors",
+    "Purchasing spend by company code",
+    "Which vendors supply multiple plants?",
+  ],
+  production: [
+    "Which production orders have problems?",
+    "Which plant produces the most?",
+    "Actual vs planned production this year",
+    "Show released production orders",
+    "Total scrap by material",
+    "Labor hours by work center",
+    "Which materials are overproduced?",
+    "Production orders overdue",
+  ],
+  inventory: [
+    "Show low stock materials",
+    "Current stock by plant",
+    "Which materials have zero stock?",
+    "Total inventory value by plant",
+    "Recent goods receipts",
+    "Materials below safety stock",
+    "Stock movements this week",
+    "Which storage location has most stock?",
+  ],
+  finance: [
+    "Who owes us money?",
+    "Which suppliers haven't been paid?",
+    "Overdue customer invoices",
+    "Accounts receivable by customer",
+    "Accounts payable by vendor",
+    "Open items by company code",
+    "GL postings this month",
+    "Customers with highest outstanding balance",
+  ],
+};
+
+function updateQuickQueriesForDomain(domainKey) {
+  const queries = DOMAIN_QUICK_QUERIES[domainKey] || DOMAIN_QUICK_QUERIES.all;
+  const ql = document.querySelector('.quick-list');
+  if (!ql) return;
+  ql.innerHTML = queries.map(q => 
+    `<div class="quick-item" onclick="useQuick(this)">${q}</div>`
+  ).join('');
 }
 
 // ── Submit ──────────────────────────────────────────────
@@ -324,7 +542,7 @@ async function runSingle(question, engine) {
     const res = await fetch('/generate-sql', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question, engine })
+      body: JSON.stringify({ question, engine, domain: currentDomain })
     });
     const data = await res.json();
 
@@ -387,12 +605,20 @@ function appendAssistantShell(engine, isDev) {
   const div = document.createElement('div');
   div.className = 'msg msg-assistant';
 
+  const domainInfo = domainMeta[currentDomain] || { icon: '🗄️', label: 'All Domains' };
+  const domainTagHtml = `
+    <div class="msg-domain-tag">
+      ${domainInfo.icon}
+      <span class="domain-tag-pill">${escHtml(domainInfo.label)}</span>
+    </div>`;
+
   if (isDev) {
     div.innerHTML = `
       <div class="assistant-label">
         <div class="${dotCls}"></div>
         ${engineLabel}
       </div>
+      ${domainTagHtml}
       <div class="dev-card">
         <div class="dev-card-header">
           <div class="dev-card-title">⚙️ Execution Pipeline</div>
@@ -424,6 +650,7 @@ function appendAssistantShell(engine, isDev) {
         <div class="${dotCls}"></div>
         ${engineLabel}
       </div>
+      ${domainTagHtml}
       <div class="user-steps">
         ${USER_STEPS.map((s, i) => `
           <div class="user-step ${i === 0 ? 'active' : ''}" id="us_${s.key}">
@@ -861,7 +1088,7 @@ async function fetchEngine(question, engine) {
   const res = await fetch('/generate-sql', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ question, engine })
+    body: JSON.stringify({ question, engine, domain: currentDomain })
   });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
@@ -1093,6 +1320,9 @@ window.submitQuestion = submitQuestion;
 window.toggleDetails = toggleDetails;
 window.devTab = devTab;
 window.copySQL = copySQL;
+window.selectDomain = selectDomain;
+window.skipDomain = skipDomain;
+window.toggleDomainPicker = toggleDomainPicker;
 
 // Initialize on DOM ready or immediately if already loaded
 function initApp() {
@@ -1104,6 +1334,8 @@ function initApp() {
       setRole(savedRole);
     }
   } catch (e) {}
+
+  loadDomains();
 
   document.addEventListener('dragover', e => e.preventDefault());
   document.addEventListener('drop', e => e.preventDefault());

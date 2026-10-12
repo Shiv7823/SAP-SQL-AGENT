@@ -1,0 +1,18 @@
+{
+  "question": "Monthly sales trend this year",
+  "session_id": "20261012_151410_253685",
+  "total_pipeline_ms": 45034.55,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 0.23,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 2.54,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "prompt_assembly"
+}

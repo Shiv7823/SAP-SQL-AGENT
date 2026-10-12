@@ -42,7 +42,7 @@ def get_real_tables(db_path: str = "data.db") -> set:
     return set(schema.keys())
 
 
-def validate_sql(sql: str, db_path: str = "data.db") -> dict:
+def validate_sql(sql: str, db_path: str = "data.db", allowed_tables: list = None) -> dict:
     if not sql or sql.strip() == "CANNOT_GENERATE":
         return {"valid": False, "reason": "LLM could not generate SQL for this question", "sql": sql}
 
@@ -78,6 +78,17 @@ def validate_sql(sql: str, db_path: str = "data.db") -> dict:
 
     if unknown_tables:
         return {"valid": False, "reason": f"Unknown table(s): {', '.join(unknown_tables)}", "sql": sql}
+
+    # Domain restriction check
+    if allowed_tables:
+        allowed_set = {tbl.lower() for tbl in allowed_tables}
+        disallowed = [t for t in used_tables if t.lower() not in allowed_set]
+        if disallowed:
+            return {
+                "valid": False,
+                "reason": f"Table(s) '{', '.join(disallowed)}' are outside the selected domain scope",
+                "sql": sql
+            }
 
     # Build alias and table map: alias / table (lowercase) -> canonical table name
     table_alias_map = {}

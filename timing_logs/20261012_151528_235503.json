@@ -1,0 +1,18 @@
+{
+  "question": "tell me about how sales is going",
+  "session_id": "20261012_151528_235503",
+  "total_pipeline_ms": 45029.45,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 0.18,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 2.76,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "prompt_assembly"
+}

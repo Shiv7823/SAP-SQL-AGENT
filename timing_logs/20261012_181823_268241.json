@@ -1,0 +1,33 @@
+{
+  "question": "tell me revenue in 10th march 2026",
+  "session_id": "20261012_181823_268241",
+  "total_pipeline_ms": 511.97,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 0.44,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 3.06,
+      "extra": {}
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 503.43,
+      "extra": {}
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.5,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.42,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}

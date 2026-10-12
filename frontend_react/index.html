@@ -6,7 +6,7 @@
 <title>Automatic Infotech — SAP SQL Agent</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
-<link rel="stylesheet" href="/static/style.css?v=20261012d"/>
+<link rel="stylesheet" href="/static/style.css?v=20261012h"/>
 <script>
 // Inline role handler so role selection works instantly with zero dependency on cache
 function setRole(role) {
@@ -122,51 +122,18 @@ window.logout = logout;
       </div>
     </div>
 
-    <!-- Engine selector -->
-    <div class="sidebar-block">
+    <!-- Engine selector (Clean Dropdown) -->
+    <div class="sidebar-block" id="engineBlock">
       <div class="sidebar-label">Engine</div>
-      
-      <!-- USER: simple toggle -->
-      <div class="engine-toggle" id="engineToggleUser">
-        <button class="etog-btn active" id="etogGroq" onclick="selectEngine('groq')">
-          Fast (Groq)
-        </button>
-        <button class="etog-btn" id="etogOllama" onclick="selectEngine('ollama')">
-          Private (Ollama)
-        </button>
-      </div>
-
-      <!-- DEVELOPER: full cards -->
-      <div class="engine-cards-dev" id="engineCardsDev" style="display:none">
-        <div class="ecard active" id="ecardGroq" onclick="selectEngine('groq')">
-          <div class="ecard-left">
-            <div class="ecard-dot" style="background:#7C3AED"></div>
-            <div>
-              <div class="ecard-name">Groq Cloud</div>
-              <div class="ecard-stat">~1–3s · Fast API</div>
-            </div>
-          </div>
-          <div class="ecard-badge">FAST</div>
-        </div>
-        <div class="ecard" id="ecardOllama" onclick="selectEngine('ollama')">
-          <div class="ecard-left">
-            <div class="ecard-dot" style="background:#059669"></div>
-            <div>
-              <div class="ecard-name">Local Ollama</div>
-              <div class="ecard-stat">~90s · Private VM</div>
-            </div>
-          </div>
-          <div class="ecard-badge ecard-badge-green">PRIVATE</div>
-        </div>
-        <div class="ecard" id="ecardCompare" onclick="selectEngine('compare')">
-          <div class="ecard-left">
-            <div class="ecard-dot" style="background:#D97706"></div>
-            <div>
-              <div class="ecard-name">Compare Both</div>
-              <div class="ecard-stat">Run side by side</div>
-            </div>
-          </div>
-          <div class="ecard-badge ecard-badge-amber">PRO</div>
+      <div class="engine-dropdown-wrap">
+        <select id="engineSelect" class="engine-select-dropdown" onchange="selectEngine(this.value)">
+          <option value="groq" selected>☁️ Groq Cloud (Fast · ~1–2s)</option>
+          <option value="ollama">🖥️ Local Ollama (Private VM)</option>
+          <option value="compare" id="engineOptCompare">⚖️ Compare Both (Side-by-side)</option>
+        </select>
+        <div class="engine-meta-row" id="engineMetaRow">
+          <span class="engine-badge-pill" id="engineBadgePill">FAST API</span>
+          <span class="engine-speed-hint" id="engineSpeedHint">~1–2s response</span>
         </div>
       </div>
     </div>
@@ -255,6 +222,37 @@ window.logout = logout;
     <div class="chat-body" id="chatBody"></div>
 
     <div class="input-area">
+      <!-- In-Chat Quick Domain Options (Instant & Skippable) -->
+      <div class="chat-domain-bar" id="chatDomainBar">
+        <span class="cdb-bar-label">Domain:</span>
+        <div class="cdb-chips-scroll">
+          <button type="button" class="cdb-chip active" id="chip_all" onclick="selectDomain('all')" title="Search all 48 tables">
+            <span class="cdb-chip-icon">🗄️</span> All (48t)
+          </button>
+          <button type="button" class="cdb-chip" id="chip_sales" onclick="selectDomain('sales')" title="Sales & Billing (9 tables)">
+            <span class="cdb-chip-icon">📈</span> Sales (9t)
+          </button>
+          <button type="button" class="cdb-chip" id="chip_logistics" onclick="selectDomain('logistics')" title="Logistics & Delivery (8 tables)">
+            <span class="cdb-chip-icon">🚚</span> Logistics (8t)
+          </button>
+          <button type="button" class="cdb-chip" id="chip_purchasing" onclick="selectDomain('purchasing')" title="Purchasing & Vendors (11 tables)">
+            <span class="cdb-chip-icon">🛒</span> Purchasing (11t)
+          </button>
+          <button type="button" class="cdb-chip" id="chip_production" onclick="selectDomain('production')" title="Production & BOM (9 tables)">
+            <span class="cdb-chip-icon">🏭</span> Production (9t)
+          </button>
+          <button type="button" class="cdb-chip" id="chip_inventory" onclick="selectDomain('inventory')" title="Inventory & Stock (8 tables)">
+            <span class="cdb-chip-icon">📦</span> Inventory (8t)
+          </button>
+          <button type="button" class="cdb-chip" id="chip_finance" onclick="selectDomain('finance')" title="Finance & Accounting (12 tables)">
+            <span class="cdb-chip-icon">💰</span> Finance (12t)
+          </button>
+          <button type="button" class="cdb-chip cdb-chip-skip" onclick="skipDomain()" title="Skip domain selection and explore all tables">
+            ⏭️ Skip
+          </button>
+        </div>
+      </div>
+
       <div class="input-box" id="inputBox">
         <textarea
           id="questionInput"
@@ -274,6 +272,6 @@ window.logout = logout;
 
 </div>
 
-<script src="/static/app.js?v=20261012d"></script>
+<script src="/static/app.js?v=20261012h"></script>
 </body>
 </html>

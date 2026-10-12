@@ -86,18 +86,116 @@ def select_few_shot_examples(question: str, count: int = 15) -> str:
     return "\n---\n".join(selected)
 
 
-def build_prompt_short(question: str) -> str:
+def filter_schema_by_tables(
+    schema_text: str, 
+    allowed_tables: list
+) -> str:
+    """
+    Extract only the relevant table sections from 
+    schema_context.txt / schema_context_short.txt for the given list of table names.
+    """
+    lines = schema_text.splitlines()
+    result = []
+    
+    in_table_block = False
+    current_table_allowed = False
+    
+    for line in lines:
+        # Header/comment lines — always include
+        if line.startswith('#') or line.startswith('━') or not line.strip():
+            result.append(line)
+            in_table_block = False
+            current_table_allowed = False
+            continue
+        
+        # Check if this line starts a table definition
+        table_match = re.match(r'^([A-Z][A-Za-z]+)\s*$|^([A-Z][A-Za-z]+)\s*:', line)
+        if not table_match:
+            word = line.split()[0] if line.split() else ''
+            if word and word[0].isupper() and word in allowed_tables:
+                in_table_block = True
+                current_table_allowed = True
+                result.append(line)
+                continue
+            elif word and word[0].isupper() and len(word) > 3:
+                in_table_block = True
+                current_table_allowed = False
+        else:
+            tbl_name = table_match.group(1) or table_match.group(2)
+            in_table_block = True
+            current_table_allowed = (tbl_name in allowed_tables)
+            if current_table_allowed:
+                result.append(line)
+            continue
+        
+        # Indented lines belong to the current table block
+        if line.startswith('  ') or line.startswith('\t'):
+            if current_table_allowed:
+                result.append(line)
+            continue
+        
+        # Non-indented, non-table line
+        if current_table_allowed:
+            result.append(line)
+    
+    # Always append the KEY JOINS section filtered to only relevant tables
+    joins_section = extract_joins_for_tables(schema_text, allowed_tables)
+    if joins_section:
+        result.append('')
+        result.extend(joins_section)
+    
+    return '\n'.join(result)
+
+
+def extract_joins_for_tables(schema_text: str, allowed_tables: list) -> list:
+    """Extract only the JOIN lines relevant to allowed tables."""
+    lines = schema_text.splitlines()
+    in_joins = False
+    result = []
+    
+    for line in lines:
+        if 'KEY JOIN' in line or 'KEY JOINS' in line:
+            in_joins = True
+            result.append(line)
+            continue
+        if in_joins:
+            if not line.strip():
+                continue
+            # Include join line if any allowed table is mentioned
+            if any(t in line for t in allowed_tables):
+                result.append(line)
+    
+    return result
+
+
+def build_prompt_short(question: str, domain_key: str = "all") -> str:
     """
     Compact prompt for Groq — stays under 4000 tokens.
-    Uses short schema + relevant few-shot examples.
+    Uses short schema + relevant few-shot examples + domain filter.
     """
+    from prompts.domains import get_domain_tables, get_domain_label
+
     normalised = normalise_question(question)
     few_shot_short = select_few_shot_examples(question, count=15)
+    allowed_tables = get_domain_tables(domain_key)
+
+    if allowed_tables:
+        schema = filter_schema_by_tables(
+            _STATIC['schema_short'], allowed_tables
+        )
+        domain_note = (
+            f"DOMAIN FOCUS: {get_domain_label(domain_key)}\n"
+            f"Available tables: {', '.join(allowed_tables)}\n"
+            f"Only use these tables. Do not reference any other table.\n\n"
+        )
+    else:
+        schema = _STATIC['schema_short']
+        domain_note = ""
 
     prompt = f"""{_STATIC['system']}
 
-=== DATABASE SCHEMA ===
-{_STATIC['schema_short']}
+{domain_note}=== DATABASE SCHEMA ===
+{schema}
 
 === VERIFIED EXAMPLES ===
 {few_shot_short}
@@ -111,17 +209,33 @@ SQL:"""
     return prompt
 
 
-def build_prompt(question: str) -> str:
+def build_prompt(question: str, domain_key: str = "all") -> str:
     """
     Full prompt for Ollama fallback.
-    Uses full schema + all few-shot examples.
+    Uses full schema + all few-shot examples + domain filter.
     """
+    from prompts.domains import get_domain_tables, get_domain_label
+
     normalised = normalise_question(question)
+    allowed_tables = get_domain_tables(domain_key)
+
+    if allowed_tables:
+        schema = filter_schema_by_tables(
+            _STATIC['schema'], allowed_tables
+        )
+        domain_note = (
+            f"DOMAIN FOCUS: {get_domain_label(domain_key)}\n"
+            f"Available tables: {', '.join(allowed_tables)}\n"
+            f"Only use these tables. Do not reference any other table.\n\n"
+        )
+    else:
+        schema = _STATIC['schema']
+        domain_note = ""
 
     prompt = f"""{_STATIC['system']}
 
-=== DATABASE SCHEMA ===
-{_STATIC['schema']}
+{domain_note}=== DATABASE SCHEMA ===
+{schema}
 
 === VERIFIED EXAMPLES ===
 {_STATIC['few_shot']}

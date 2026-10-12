@@ -1,0 +1,33 @@
+{
+  "question": "what is total revenue for country In",
+  "session_id": "20261012_181605_062371",
+  "total_pipeline_ms": 740.96,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 1.28,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 1.68,
+      "extra": {}
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 736.48,
+      "extra": {}
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.28,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.11,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}

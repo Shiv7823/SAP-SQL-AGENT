@@ -55,7 +55,7 @@ def _call_groq(prompt) -> str:
         "max_tokens": 500
     }
     try:
-        r = httpx.post(url, headers=headers, json=payload, timeout=30.0)
+        r = httpx.post(url, headers=headers, json=payload, timeout=30.0, verify=False)
         r.raise_for_status()
         return r.json()["choices"][0]["message"]["content"].strip()
     except Exception as e:

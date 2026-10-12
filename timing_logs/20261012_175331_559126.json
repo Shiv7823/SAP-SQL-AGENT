@@ -1,0 +1,33 @@
+{
+  "question": "I want top 5 product which have most demand",
+  "session_id": "20261012_175331_559126",
+  "total_pipeline_ms": 1056.93,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 4.4,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 24.88,
+      "extra": {}
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 1026.08,
+      "extra": {}
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.44,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.18,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}

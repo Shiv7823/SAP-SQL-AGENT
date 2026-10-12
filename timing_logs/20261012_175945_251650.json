@@ -1,0 +1,33 @@
+{
+  "question": "Top 5 revenue generated products",
+  "session_id": "20261012_175945_251650",
+  "total_pipeline_ms": 561.81,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 0.32,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 2.35,
+      "extra": {}
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 557.82,
+      "extra": {}
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.15,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.09,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}

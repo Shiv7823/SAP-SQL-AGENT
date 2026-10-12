@@ -1,0 +1,33 @@
+{
+  "question": "what is highest purchasing customer",
+  "session_id": "20261012_155715_304330",
+  "total_pipeline_ms": 142484.49,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 0.25,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 2.59,
+      "extra": {}
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 142481.56,
+      "extra": {}
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.03,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.0,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}

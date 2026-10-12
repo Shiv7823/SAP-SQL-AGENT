@@ -1,0 +1,33 @@
+{
+  "question": "why the sales was at peak on aug 5 2026",
+  "session_id": "20261012_183414_486735",
+  "total_pipeline_ms": 571.49,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 0.48,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 1.32,
+      "extra": {}
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 568.27,
+      "extra": {}
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.11,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.17,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}

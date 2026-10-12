@@ -1,0 +1,18 @@
+{
+  "question": "who owes us money",
+  "session_id": "20261012_120417_139935",
+  "total_pipeline_ms": 45136.25,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 0.22,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 3.12,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "prompt_assembly"
+}

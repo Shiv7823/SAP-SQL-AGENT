@@ -1,0 +1,33 @@
+{
+  "question": "show me total revenue",
+  "session_id": "20261012_182152_499627",
+  "total_pipeline_ms": 560.16,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 0.32,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 0.87,
+      "extra": {}
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 556.12,
+      "extra": {}
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.18,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.35,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}

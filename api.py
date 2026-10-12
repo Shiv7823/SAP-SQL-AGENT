@@ -53,6 +53,7 @@ app.add_middleware(
 class QuestionRequest(BaseModel):
     question: str
     engine: Optional[str] = "groq"
+    domain: Optional[str] = "all"
 
 class SQLResponse(BaseModel):
     question: str
@@ -67,6 +68,8 @@ class SQLResponse(BaseModel):
     answer: Optional[str] = ""
     execution_success: Optional[bool] = False
     timing_ms: Optional[dict] = None
+    domain: Optional[str] = "all"
+    domain_label: Optional[str] = "All Domains"
 
 class ExecuteRequest(BaseModel):
     question: str
@@ -74,7 +77,8 @@ class ExecuteRequest(BaseModel):
 
 class FullAnswerRequest(BaseModel):
     question: str
-    engine: str = "ollama"  # groq | ollama | compare — ignored for now, reserved for future
+    engine: str = "ollama"  # groq | ollama | compare
+    domain: Optional[str] = "all"
 
 class FullAnswerResponse(BaseModel):
     question: str
@@ -100,8 +104,15 @@ def health():
         "status": "ok",
         "model": os.getenv("GROQ_MODEL", os.getenv("OLLAMA_MODEL", "Qwen2.5-Coder-7B")),
         "db": "data.db",
-        "endpoints": ["/generate-sql", "/execute", "/answer", "/timing/summary"]
+        "endpoints": ["/generate-sql", "/execute", "/answer", "/timing/summary", "/domains"]
     }
+
+
+@app.get("/domains")
+@app.get("/api/domains")
+def get_domains():
+    from prompts.domains import get_domain_list
+    return {"domains": get_domain_list()}
 
 
 @app.post("/generate-sql", response_model=SQLResponse)
@@ -114,7 +125,11 @@ def handle_generate_sql(request: QuestionRequest):
     try:
         # Step A: SQL generation (includes LLM)
         t_gen_start = time.perf_counter()
-        agent_result = generate_sql(request.question, engine=request.engine or "groq")
+        agent_result = generate_sql(
+            request.question,
+            engine=request.engine or "groq",
+            domain=request.domain or "all"
+        )
         gen_ms = (time.perf_counter() - t_gen_start) * 1000
         print(f"[TIMER] ■ generate_sql() total: {gen_ms:.0f}ms")
 
@@ -123,7 +138,9 @@ def handle_generate_sql(request: QuestionRequest):
 
         # Step B: SQL validation
         t_val_start = time.perf_counter()
-        val_result = validate_sql(generated_sql)
+        from prompts.domains import get_domain_tables
+        domain_tables = get_domain_tables(request.domain or "all")
+        val_result = validate_sql(generated_sql, allowed_tables=domain_tables)
         val_ms = (time.perf_counter() - t_val_start) * 1000
         print(f"[TIMER] ■ validate_sql() total: {val_ms:.0f}ms")
 
@@ -162,6 +179,7 @@ def handle_generate_sql(request: QuestionRequest):
         total_ms = (time.perf_counter() - t_api_start) * 1000
         print(f"[TIMER] ═══ TOTAL API TIME: {total_ms:.0f}ms ═══\n")
 
+        from prompts.domains import get_domain_label
         return SQLResponse(
             question=request.question,
             normalised_question=norm_question,
@@ -180,7 +198,9 @@ def handle_generate_sql(request: QuestionRequest):
                 "execute_sql_ms": round(exec_ms, 2),
                 "narrate_ms": round(narr_ms, 2),
                 "total_api_ms": round(total_ms, 2)
-            }
+            },
+            domain=request.domain or "all",
+            domain_label=get_domain_label(request.domain or "all")
         )
 
     except Exception as e:
@@ -205,7 +225,7 @@ def full_answer(req: FullAnswerRequest):
 
     # Step 1: Generate SQL
     t1 = time.time()
-    gen = generate_sql(req.question)
+    gen = generate_sql(req.question, engine=req.engine, domain=req.domain or "all")
     time_sql_gen = round(time.time() - t1, 2)
     sql = gen.get("sql", "ERROR")
 
@@ -221,7 +241,9 @@ def full_answer(req: FullAnswerRequest):
         )
 
     # Step 2: Validate
-    val = validate_sql(sql)
+    from prompts.domains import get_domain_tables
+    domain_tables = get_domain_tables(req.domain or "all")
+    val = validate_sql(sql, allowed_tables=domain_tables)
     if not val["valid"]:
         return FullAnswerResponse(
             question=req.question, sql=sql, valid=False,
@@ -369,7 +391,7 @@ def serve_root():
 @app.get("/{full_path:path}")
 async def serve_react(full_path: str):
     # Don't intercept API routes
-    api_routes = ["answer", "generate-sql", "execute", "health", "docs", "openapi.json", "timing", "query"]
+    api_routes = ["answer", "generate-sql", "execute", "health", "docs", "openapi.json", "timing", "query", "domains", "api"]
     if full_path.split("/")[0] in api_routes:
         from fastapi import HTTPException
         raise HTTPException(status_code=404)

@@ -1,0 +1,33 @@
+{
+  "question": "what is the total remaining inventory which is purchased before 90 days",
+  "session_id": "20261012_184132_053422",
+  "total_pipeline_ms": 666.11,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 1.14,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 1.81,
+      "extra": {}
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 661.63,
+      "extra": {}
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.18,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.12,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}

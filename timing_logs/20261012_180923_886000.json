@@ -1,0 +1,33 @@
+{
+  "question": "Who are our biggest suppliers?",
+  "session_id": "20261012_180923_886000",
+  "total_pipeline_ms": 610.52,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 0.3,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 4.16,
+      "extra": {}
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 604.57,
+      "extra": {}
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.2,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.16,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}

@@ -1,0 +1,33 @@
+{
+  "question": "what are the top selling products",
+  "session_id": "20261012_182213_541835",
+  "total_pipeline_ms": 560.51,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 0.28,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 1.11,
+      "extra": {}
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 555.64,
+      "extra": {}
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 1.1,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.25,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}
