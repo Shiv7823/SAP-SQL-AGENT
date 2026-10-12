@@ -1,0 +1,38 @@
+{
+  "question": "How much money are customers still owing us?",
+  "session_id": "20261009_112821_877385",
+  "total_pipeline_ms": 88315.57,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 3.8,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 11.95,
+      "extra": {
+        "prompt_word_count": 5487
+      }
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 88297.22,
+      "extra": {
+        "output_length_chars": 385,
+        "output_preview": "To find out how much money customers are still owing us, you can query the `Cust"
+      }
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.56,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.12,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}

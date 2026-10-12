@@ -1,0 +1,33 @@
+{
+  "question": "tell me diet plan",
+  "session_id": "20261009_184204_096770",
+  "total_pipeline_ms": 149713.73,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 0.18,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 0.81,
+      "extra": {}
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 149712.46,
+      "extra": {}
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.11,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.01,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}

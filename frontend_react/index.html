@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Automatic Infotech — SAP SQL Agent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="/static/style.css?v=20261012d"/>
+<script>
+// Inline role handler so role selection works instantly with zero dependency on cache
+function setRole(role) {
+  try {
+    sessionStorage.setItem('sapRole', role);
+  } catch (e) {}
+
+  const screen = document.getElementById('roleScreen');
+  const app = document.getElementById('appRoot');
+  if (screen) screen.style.display = 'none';
+  if (app) app.style.display = 'flex';
+
+  if (typeof applyRole === 'function') {
+    applyRole(role);
+  } else {
+    // Basic fallback if app.js is still loading
+    const isDev = role === 'developer';
+    const nameEl = document.getElementById('userRoleName');
+    if (nameEl) nameEl.textContent = isDev ? 'Developer' : 'Business User';
+    const avatarEl = document.getElementById('userRoleAvatar');
+    if (avatarEl) avatarEl.textContent = isDev ? '⚙️' : '👤';
+    const engUser = document.getElementById('engineToggleUser');
+    if (engUser) engUser.style.display = isDev ? 'none' : 'flex';
+    const engDev = document.getElementById('engineCardsDev');
+    if (engDev) engDev.style.display = isDev ? 'flex' : 'none';
+    const devStats = document.getElementById('devStats');
+    if (devStats) devStats.style.display = isDev ? 'block' : 'none';
+    const sugg = document.getElementById('suggestedBlock');
+    if (sugg) sugg.style.display = isDev ? 'block' : 'none';
+  }
+}
+
+function switchRole() {
+  const current = sessionStorage.getItem('sapRole') || 'user';
+  const target = current === 'developer' ? 'user' : 'developer';
+  setRole(target);
+}
+
+function logout() {
+  try {
+    sessionStorage.removeItem('sapRole');
+    sessionStorage.removeItem('sap_chat_user');
+    sessionStorage.removeItem('sap_chat_developer');
+  } catch (e) {}
+
+  if (typeof handleLogout === 'function') {
+    handleLogout();
+  } else {
+    const screen = document.getElementById('roleScreen');
+    const app = document.getElementById('appRoot');
+    if (screen) screen.style.display = 'flex';
+    if (app) app.style.display = 'none';
+    const chat = document.getElementById('chatBody');
+    if (chat) chat.innerHTML = '';
+  }
+}
+
+window.setRole = setRole;
+window.switchRole = switchRole;
+window.logout = logout;
+
+// Restore saved role on load if any
+(function() {
+  try {
+    const saved = sessionStorage.getItem('sapRole');
+    if (saved) {
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function() { setRole(saved); });
+      } else {
+        setRole(saved);
+      }
+    }
+  } catch (e) {}
+})();
+</script>
+</head>
+<body>
+
+<!-- ROLE SELECTOR SCREEN -->
+<div class="role-screen" id="roleScreen">
+  <div class="role-container">
+    <div class="role-logo">
+      <img src="/company-logo.png" alt="Automatic Infotech" class="company-logo-img"/>
+      <span class="role-logo-badge">SAP SQL Agent</span>
+    </div>
+    <h1 class="role-heading">Who are you?</h1>
+    <p class="role-sub">Choose your role to get the right experience.</p>
+    <div class="role-cards">
+      <div class="role-card" id="roleCardUser" onclick="setRole('user')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' ')setRole('user')">
+        <div class="role-card-icon">👤</div>
+        <div class="role-card-title">Business User</div>
+        <div class="role-card-desc">Ask questions in plain English and get clear answers. No technical details.</div>
+        <div class="role-card-cta">Continue as User →</div>
+      </div>
+      <div class="role-card role-card-dev" id="roleCardDev" onclick="setRole('developer')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' ')setRole('developer')">
+        <div class="role-card-icon">⚙️</div>
+        <div class="role-card-title">Developer</div>
+        <div class="role-card-desc">Full pipeline visibility — timing, SQL, raw data, telemetry, and debug logs.</div>
+        <div class="role-card-cta">Continue as Developer →</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div class="app" id="appRoot" style="display:none">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-top">
+      <div class="app-logo">
+        <img src="/company-logo.png" alt="Automatic Infotech" class="company-logo-sidebar"/>
+      </div>
+    </div>
+
+    <!-- Engine selector -->
+    <div class="sidebar-block">
+      <div class="sidebar-label">Engine</div>
+      
+      <!-- USER: simple toggle -->
+      <div class="engine-toggle" id="engineToggleUser">
+        <button class="etog-btn active" id="etogGroq" onclick="selectEngine('groq')">
+          Fast (Groq)
+        </button>
+        <button class="etog-btn" id="etogOllama" onclick="selectEngine('ollama')">
+          Private (Ollama)
+        </button>
+      </div>
+
+      <!-- DEVELOPER: full cards -->
+      <div class="engine-cards-dev" id="engineCardsDev" style="display:none">
+        <div class="ecard active" id="ecardGroq" onclick="selectEngine('groq')">
+          <div class="ecard-left">
+            <div class="ecard-dot" style="background:#7C3AED"></div>
+            <div>
+              <div class="ecard-name">Groq Cloud</div>
+              <div class="ecard-stat">~1–3s · Fast API</div>
+            </div>
+          </div>
+          <div class="ecard-badge">FAST</div>
+        </div>
+        <div class="ecard" id="ecardOllama" onclick="selectEngine('ollama')">
+          <div class="ecard-left">
+            <div class="ecard-dot" style="background:#059669"></div>
+            <div>
+              <div class="ecard-name">Local Ollama</div>
+              <div class="ecard-stat">~90s · Private VM</div>
+            </div>
+          </div>
+          <div class="ecard-badge ecard-badge-green">PRIVATE</div>
+        </div>
+        <div class="ecard" id="ecardCompare" onclick="selectEngine('compare')">
+          <div class="ecard-left">
+            <div class="ecard-dot" style="background:#D97706"></div>
+            <div>
+              <div class="ecard-name">Compare Both</div>
+              <div class="ecard-stat">Run side by side</div>
+            </div>
+          </div>
+          <div class="ecard-badge ecard-badge-amber">PRO</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick queries (Developer only) -->
+    <div class="sidebar-block" id="suggestedBlock" style="flex:1;overflow-y:auto;display:none">
+      <div class="sidebar-label">Suggested</div>
+      <div class="quick-list">
+        <div class="quick-item" onclick="useQuick(this)">Who are our top customers?</div>
+        <div class="quick-item" onclick="useQuick(this)">Which deliveries are delayed?</div>
+        <div class="quick-item" onclick="useQuick(this)">Who owes us money?</div>
+        <div class="quick-item" onclick="useQuick(this)">Show low stock materials</div>
+        <div class="quick-item" onclick="useQuick(this)">Monthly sales trend this year</div>
+        <div class="quick-item" onclick="useQuick(this)">Overdue purchase orders</div>
+        <div class="quick-item" onclick="useQuick(this)">Which plant produces the most?</div>
+        <div class="quick-item" onclick="useQuick(this)">Compare sales 2025 vs 2026</div>
+        <div class="quick-item" onclick="useQuick(this)">Total purchases per vendor</div>
+        <div class="quick-item" onclick="useQuick(this)">Production orders with problems</div>
+      </div>
+    </div>
+
+    <!-- Dev only: stats -->
+    <div class="sidebar-block dev-only" id="devStats" style="display:none">
+      <div class="sidebar-label">Session Stats</div>
+      <div class="stat-grid">
+        <div class="stat-item">
+          <div class="stat-val" id="statQueries">0</div>
+          <div class="stat-lbl">Queries</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-val" id="statAvgTime">—</div>
+          <div class="stat-lbl">Avg time</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-val" id="statSuccess">—</div>
+          <div class="stat-lbl">Success</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-val" id="statRows">0</div>
+          <div class="stat-lbl">Rows</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom actions: User Status, Clear Chat & Logout -->
+    <div class="sidebar-bottom">
+      <div class="user-role-badge">
+        <span class="user-role-avatar" id="userRoleAvatar">👤</span>
+        <div class="user-role-text">
+          <span class="user-role-prefix">Logged in as</span>
+          <span class="user-role-name" id="userRoleName">Business User</span>
+        </div>
+      </div>
+      <div class="sidebar-bottom-actions">
+        <button class="btn-sidebar btn-clear-chat" onclick="clearChat()" title="Clear conversation history">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+          </svg>
+          <span>Clear</span>
+        </button>
+        <button class="btn-sidebar btn-logout" onclick="logout()" title="Log out and end session">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+          <span>Log out</span>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="main-header">
+      <div class="main-header-left">
+        <div class="main-title" id="mainTitle">Ask your SAP data</div>
+        <div class="main-subtitle" id="mainSubtitle">Type a question in plain English</div>
+      </div>
+      <div class="main-header-right">
+        <div class="engine-indicator" id="engineIndicator">☁️ Groq</div>
+      </div>
+    </div>
+
+    <div class="chat-body" id="chatBody"></div>
+
+    <div class="input-area">
+      <div class="input-box" id="inputBox">
+        <textarea
+          id="questionInput"
+          class="question-input"
+          placeholder="Ask anything about your SAP data..."
+          rows="1"
+          onkeydown="handleKey(event)"
+          oninput="autoResize(this)"
+        ></textarea>
+        <button class="send-button" id="sendBtn" onclick="submitQuestion()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </div>
+      <div class="input-hint">Press Enter to send · Shift+Enter for new line</div>
+    </div>
+  </main>
+
+</div>
+
+<script src="/static/app.js?v=20261012d"></script>
+</body>
+</html>

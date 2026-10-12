@@ -1,0 +1,33 @@
+{
+  "question": "Show low stock materials",
+  "session_id": "20261009_182640_010154",
+  "total_pipeline_ms": 710.27,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 0.19,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 0.8,
+      "extra": {}
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 709.18,
+      "extra": {}
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.04,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.0,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}

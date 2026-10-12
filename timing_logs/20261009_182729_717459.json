@@ -1,0 +1,33 @@
+{
+  "question": "Overdue purchase orders",
+  "session_id": "20261009_182729_717459",
+  "total_pipeline_ms": 160060.51,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 0.19,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 1.9,
+      "extra": {}
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 160058.32,
+      "extra": {}
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.03,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.0,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}

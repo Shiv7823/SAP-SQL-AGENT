@@ -1,0 +1,33 @@
+{
+  "question": "Who are our top 5 customers by order value?",
+  "session_id": "20261009_144622_851986",
+  "total_pipeline_ms": 660.28,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 0.52,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 3.07,
+      "extra": {}
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 653.76,
+      "extra": {}
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.44,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.28,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}

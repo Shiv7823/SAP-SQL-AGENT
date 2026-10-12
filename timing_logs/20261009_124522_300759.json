@@ -1,0 +1,38 @@
+{
+  "question": "Give me a list of our customers.",
+  "session_id": "20261009_124522_300759",
+  "total_pipeline_ms": 126177.88,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 4.95,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 10.56,
+      "extra": {
+        "prompt_word_count": 5486
+      }
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 126160.36,
+      "extra": {
+        "output_length_chars": 92,
+        "output_preview": "SQL: SELECT CustomerNumber, CustomerName, Country FROM CustomerMaster ORDER BY C"
+      }
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.55,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.18,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}

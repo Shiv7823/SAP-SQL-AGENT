@@ -1,0 +1,33 @@
+{
+  "question": "give me total revenue by customer",
+  "session_id": "20261012_113507_006536",
+  "total_pipeline_ms": 662.72,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 0.21,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 1.39,
+      "extra": {}
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 661.04,
+      "extra": {}
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.02,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.0,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}

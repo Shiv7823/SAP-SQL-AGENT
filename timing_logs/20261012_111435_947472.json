@@ -1,0 +1,33 @@
+{
+  "question": "Which deliveries are delayed?",
+  "session_id": "20261012_111435_947472",
+  "total_pipeline_ms": 124893.36,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 0.15,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 0.99,
+      "extra": {}
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 124892.1,
+      "extra": {}
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.05,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.0,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}

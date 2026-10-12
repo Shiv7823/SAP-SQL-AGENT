@@ -1,0 +1,33 @@
+{
+  "question": "how many sales orders were created in 2025?",
+  "session_id": "20261009_141520_895766",
+  "total_pipeline_ms": 636.71,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 3.75,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 0.48,
+      "extra": {}
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 632.23,
+      "extra": {}
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.18,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.0,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}

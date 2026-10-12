@@ -1,0 +1,478 @@
+# Automatic Computing SAP Database — Schema Reference
+# Laptop manufacturer | 3 plants: 1100=Pune(IN), 2100=Austin(US), 3100=Leipzig(DE)
+# Company Codes: 1000=India/INR  2000=USA/USD  3000=Germany/EUR
+# Data range: 2024-01-01 to 2026-09-30
+
+━━━ DATE FILTERS (SQLite — always use strftime) ━━━
+this year      → strftime('%Y', col) = strftime('%Y', 'now')
+last month     → strftime('%Y-%m', col) = strftime('%Y-%m', date('now','-1 month'))
+this month     → strftime('%Y-%m', col) = strftime('%Y-%m', 'now')
+in 2025        → strftime('%Y', col) = '2025'
+Q1 2025        → col BETWEEN '2025-01-01' AND '2025-03-31'
+overdue        → col < DATE('now') AND status not complete
+India          → CompanyCode = '1000' OR Country = 'IN'
+USA            → CompanyCode = '2000'
+Germany        → CompanyCode = '3000'
+
+━━━ MODULE 1: ORGANIZATION ━━━
+
+CompanyCode
+  Columns : CompanyCode, CompanyName, City, Country,
+            Currency, ChartOfAccounts, FiscalYearVariant
+  USE FOR : filter by legal entity, country, currency
+
+Plant
+  Columns : Plant, PlantName, CompanyCode, City, Region, Country
+  JOIN    : Plant.CompanyCode = CompanyCode.CompanyCode
+  USE FOR : filter by factory or warehouse location
+
+SalesOrganization
+  Columns : SalesOrganization, SalesOrganizationName, CompanyCode, Currency
+  USE FOR : group or filter sales by organization
+
+PurchasingOrganization
+  Columns : PurchasingOrganization, PurchasingOrganizationName, CompanyCode
+
+StorageLocation
+  Columns : StorageLocation, StorageLocationName, Plant
+
+CostCenter
+  Columns : CostCenter, CostCenterName, CompanyCode,
+            ControllingArea, ValidFrom, ValidTo
+
+ProfitCenter
+  Columns : ProfitCenter, ProfitCenterName, CompanyCode,
+            ControllingArea, Segment
+
+GLAccountMaster
+  Columns : GLAccount, GLAccountDescription, AccountType, CompanyCode
+
+WorkCenter
+  Columns : WorkCenterId, WorkCenterName, Plant,
+            WorkCenterCategory, AvailableCapacityHours, CostCenter
+  USE FOR : assembly lines, production lines, capacity questions
+
+━━━ MODULE 2: MASTER DATA ━━━
+
+MaterialMaster
+  Columns : MaterialNumber, MaterialDescription, MaterialType,
+            MaterialGroup, ProductLine, BaseUnit,
+            GrossWeightKg, NetWeightKg, Division,
+            CreatedDate, CreatedBy
+  VALUES  : MaterialType → FERT=finished laptop, ROH=raw component,
+            HALB=semi-finished, HIBE=consumable
+  USE FOR : materials, products, laptops, components, items,
+            product descriptions, material types
+  ALIASES : material, product, item, laptop, component, part, goods
+
+MaterialPlantData
+  Columns : MaterialNumber, Plant, MRPType, MRPController,
+            ReorderPoint, SafetyStock, LeadTimeDays, ProcurementType
+  JOIN    : MaterialPlantData.MaterialNumber = MaterialMaster.MaterialNumber
+  USE FOR : safety stock, reorder point, lead time per plant
+
+MaterialValuation
+  Columns : MaterialNumber, ValuationArea, PriceControl,
+            StandardPrice, MovingAveragePrice, PriceUnit,
+            Currency, ValuationClass, TotalStock, TotalValue
+  JOIN    : MaterialValuation.MaterialNumber = MaterialMaster.MaterialNumber
+            MaterialValuation.ValuationArea = Plant.Plant
+  USE FOR : material cost, inventory value, standard price,
+            moving average price, stock value
+  ALIASES : material cost, valuation, inventory value,
+            standard price, moving average
+
+CustomerMaster
+  Columns : CustomerNumber, CustomerName, CustomerName2,
+            Street, City, PostalCode, Region, Country,
+            LanguageKey, AccountGroup, IndustryKey, CreatedDate
+  NOTE    : India customers → Country = 'IN'
+            UK customers    → Country = 'GB'
+  USE FOR : customer names, buyer details, client information,
+            customer country or region
+  ALIASES : customer, client, buyer, sold-to, payer, account
+
+CustomerCompanyCode
+  Columns : CustomerNumber, CompanyCode, PaymentTerms,
+            CreditLimit, ReconciliationAccount
+  JOIN    : CustomerCompanyCode.CustomerNumber = CustomerMaster.CustomerNumber
+  USE FOR : credit limit, payment terms per customer per company
+
+VendorMaster
+  Columns : VendorNumber, VendorName, VendorName2,
+            Street, City, PostalCode, Region, Country,
+            LanguageKey, AccountGroup, IndustryKey, CreatedDate
+  USE FOR : vendor names, supplier details, carrier names
+  ALIASES : vendor, supplier, seller, creditor, carrier
+
+SalesPriceCondition
+  Columns : MaterialNumber, SalesOrganization, DistributionChannel,
+            ValidFrom, ValidTo, ConditionType, Amount,
+            Currency, PriceUnit
+  USE FOR : list price, sales price, price conditions per material
+
+━━━ MODULE 3: SALES (SD) ━━━
+
+SalesOrderHeader                              ~13,303 rows
+  Columns : SalesOrderNumber, SalesDocumentType, SalesOrganization,
+            DistributionChannel, Division, SoldToParty, CompanyCode,
+            OrderDate, CreatedDate, CreatedTime, CreatedBy,
+            RequestedDeliveryDate, CustomerPurchaseOrder,
+            PaymentTerms, Currency, NetValue, OverallStatus
+  VALUES  : OverallStatus → A=open, B=partially delivered, C=complete
+  USE FOR : sales orders, order value, net value, revenue,
+            order count, order date, order status
+  ALIASES : sales order, order, net value, order value,
+            order amount, order total, sales amount, revenue
+  JOIN    : SalesOrderHeader.SoldToParty = CustomerMaster.CustomerNumber
+            SalesOrderHeader.CompanyCode = CompanyCode.CompanyCode
+            SalesOrderHeader.SalesOrganization = SalesOrganization.SalesOrganization
+
+SalesOrderItem                               ~23,621 rows
+  Columns : SalesOrderNumber, ItemNumber, MaterialNumber,
+            ItemDescription, ItemCategory, OrderQuantity,
+            SalesUnit, NetPrice, NetValue, Currency,
+            Plant, StorageLocation, ProfitCenter
+  USE FOR : order line items, quantity ordered per material,
+            material-level sales breakdown, unit price
+  ALIASES : order item, line item, quantity ordered,
+            units ordered, item value, unit price
+  JOIN    : SalesOrderItem.SalesOrderNumber = SalesOrderHeader.SalesOrderNumber
+            SalesOrderItem.MaterialNumber = MaterialMaster.MaterialNumber
+            SalesOrderItem.Plant = Plant.Plant
+
+BillingDocumentHeader                        ~13,306 rows
+  Columns : BillingDocument, BillingType, BillingDate,
+            SalesOrganization, DistributionChannel, CompanyCode,
+            Payer, SoldToParty, Currency, ExchangeRate,
+            NetValue, TaxAmount, PaymentTerms,
+            AccountingStatus, CreatedDate
+  VALUES  : BillingType → F2=invoice, G2=credit memo
+            AccountingStatus → C=cleared
+  USE FOR : billing documents, invoices, billed amount,
+            invoiced revenue, billing value, tax amount
+  ALIASES : billing, invoice, billed amount, invoiced amount,
+            billing value, invoice total, invoiced revenue
+  JOIN    : BillingDocumentHeader.Payer = CustomerMaster.CustomerNumber
+            BillingDocumentHeader.CompanyCode = CompanyCode.CompanyCode
+
+BillingDocumentItem                          ~23,636 rows
+  Columns : BillingDocument, ItemNumber, MaterialNumber,
+            ItemDescription, BilledQuantity, SalesUnit,
+            NetValue, TaxAmount, CostAmountLocalCurrency,
+            Plant, ProfitCenter, SalesOrderNumber, SalesOrderItem
+  USE FOR : billed quantity per material, line-level billing detail
+  ALIASES : billed quantity, quantity invoiced, billed line value
+  JOIN    : BillingDocumentItem.BillingDocument = BillingDocumentHeader.BillingDocument
+            BillingDocumentItem.MaterialNumber = MaterialMaster.MaterialNumber
+
+━━━ MODULE 4: LOGISTICS ━━━
+
+DeliveryHeader                               ~13,087 rows
+  Columns : DeliveryNumber, DeliveryType, ShippingPoint,
+            SalesOrganization, ShipToParty,
+            PlannedGoodsIssueDate, ActualGoodsIssueDate,
+            DeliveryDate, TotalWeightKg,
+            GoodsMovementStatus, CreatedDate
+  VALUES  : GoodsMovementStatus → C=shipped, A=pending/not yet shipped
+  USE FOR : deliveries, shipments, dispatch, goods issued,
+            pending deliveries, shipping date
+  ALIASES : delivery, shipment, dispatch, goods issue,
+            outbound delivery, shipped, pending delivery
+  JOIN    : DeliveryHeader.ShipToParty = CustomerMaster.CustomerNumber
+
+DeliveryItem                                 ~23,232 rows
+  Columns : DeliveryNumber, ItemNumber, MaterialNumber,
+            ItemDescription, DeliveredQuantity, SalesUnit,
+            Plant, StorageLocation, ItemWeightKg,
+            SalesOrderNumber, SalesOrderItem
+  USE FOR : quantity delivered per material, weight per item
+  ALIASES : delivered quantity, quantity shipped
+  JOIN    : DeliveryItem.DeliveryNumber = DeliveryHeader.DeliveryNumber
+            DeliveryItem.MaterialNumber = MaterialMaster.MaterialNumber
+            DeliveryItem.Plant = Plant.Plant
+
+ShipmentHeader                               ~5,319 rows
+  Columns : ShipmentNumber, CarrierVendor, ShipmentDate,
+            FreightCost, Currency, TotalWeightKg
+  USE FOR : freight cost, carrier cost, shipping cost,
+            transport cost, logistics cost, carrier name
+  ALIASES : freight, freight cost, transport cost,
+            shipping cost, carrier cost, logistics cost
+  JOIN    : ShipmentHeader.CarrierVendor = VendorMaster.VendorNumber
+
+ShipmentItem
+  Columns : ShipmentNumber, ItemNumber, DeliveryNumber
+  JOIN    : ShipmentItem.ShipmentNumber = ShipmentHeader.ShipmentNumber
+
+━━━ MODULE 5: PRODUCTION (PP) ━━━
+
+ProductionOrderHeader                        ~5,835 rows
+  Columns : ProductionOrderNumber, OrderType, Plant,
+            MaterialNumber, BOMNumber, OrderQuantity,
+            DeliveredQuantity, Unit, ScheduledStartDate,
+            ScheduledFinishDate, ActualStartDate,
+            ActualFinishDate, OrderStatus,
+            MRPController, StorageLocation,
+            ProfitCenter, CreatedDate
+  VALUES  : OrderStatus → REL=released/in progress,
+            DLV=delivered, TECO=technically closed
+  OVERDUE : ActualFinishDate > ScheduledFinishDate
+            OR (ActualFinishDate IS NULL
+                AND ScheduledFinishDate < DATE('now')
+                AND OrderStatus = 'REL')
+  USE FOR : production orders, manufacturing, what was produced,
+            planned vs actual quantity, overdue orders,
+            production status, in-progress orders
+  ALIASES : production order, manufacturing order,
+            planned quantity, order quantity,
+            produced quantity, delivered quantity
+  JOIN    : ProductionOrderHeader.Plant = Plant.Plant
+            ProductionOrderHeader.MaterialNumber = MaterialMaster.MaterialNumber
+
+ProductionOrderOperation
+  Columns : ProductionOrderNumber, OperationNumber,
+            WorkCenterId, OperationDescription,
+            PlannedLaborHours, OperationQuantity
+  USE FOR : planned labor hours, work center operations,
+            operation-level breakdown
+  JOIN    : ProductionOrderOperation.ProductionOrderNumber
+            = ProductionOrderHeader.ProductionOrderNumber
+
+ProductionConfirmation                       ~60,528 rows
+  Columns : ConfirmationNumber, ConfirmationCounter,
+            ProductionOrderNumber, OperationNumber,
+            WorkCenterId, PostingDate, YieldQuantity,
+            ScrapQuantity, ActualLaborHours, FinalConfirmation
+  USE FOR : actual output, yield, scrap quantity,
+            actual labor hours, confirmed production,
+            good output vs scrap
+  ALIASES : yield, good output, scrap, actual hours,
+            confirmed quantity, actual production
+  JOIN    : ProductionConfirmation.ProductionOrderNumber
+            = ProductionOrderHeader.ProductionOrderNumber
+
+BillOfMaterialHeader
+  Columns : BOMNumber, MaterialNumber, Plant,
+            BOMStatus, BOMUsage
+  JOIN    : BillOfMaterialHeader.MaterialNumber = MaterialMaster.MaterialNumber
+
+BillOfMaterialItem
+  Columns : BOMNumber, ItemNumber, ComponentMaterial,
+            ComponentQuantity, ComponentUnit
+  USE FOR : components of a finished product, BOM explosion,
+            what goes into a laptop
+  ALIASES : BOM, bill of materials, components, recipe,
+            raw materials in product
+  JOIN    : BillOfMaterialItem.BOMNumber = BillOfMaterialHeader.BOMNumber
+            BillOfMaterialItem.ComponentMaterial = MaterialMaster.MaterialNumber
+
+━━━ MODULE 6: PURCHASING (MM) ━━━
+
+PurchaseOrderHeader                          ~13,252 rows
+  Columns : PurchaseOrderNumber, CompanyCode,
+            PurchasingDocumentType, PurchasingOrganization,
+            PurchasingGroup, VendorNumber, PurchaseOrderDate,
+            CreatedBy, Currency, ExchangeRate,
+            PaymentTerms, Incoterms
+  USE FOR : purchase orders, procurement, what we ordered,
+            PO count, PO date, spending by vendor
+  ALIASES : purchase order, PO, procurement order,
+            what we bought, vendor order
+  JOIN    : PurchaseOrderHeader.VendorNumber = VendorMaster.VendorNumber
+            PurchaseOrderHeader.CompanyCode = CompanyCode.CompanyCode
+
+PurchaseOrderItem                            ~18,410 rows
+  Columns : PurchaseOrderNumber, ItemNumber, MaterialNumber,
+            ShortText, Plant, StorageLocation,
+            OrderQuantity, OrderUnit, NetPrice, PriceUnit,
+            NetValue, TaxCode, DeliveryDate,
+            GoodsReceiptIndicator, InvoiceReceiptIndicator,
+            DeliveryCompleted
+  NOTE    : DeliveryDate = expected delivery date (YYYY-MM-DD)
+            DeliveryCompleted = 'X' means complete
+            DeliveryCompleted IS NULL means incomplete/pending
+            Overdue = DeliveryDate < DATE('now')
+                      AND DeliveryCompleted IS NULL
+  USE FOR : PO line items, ordered quantity, purchase price,
+            pending/incomplete deliveries, overdue POs
+  ALIASES : PO item, ordered quantity, purchase price,
+            vendor price, PO value, pending delivery,
+            not yet received, incomplete PO
+  JOIN    : PurchaseOrderItem.PurchaseOrderNumber
+            = PurchaseOrderHeader.PurchaseOrderNumber
+            PurchaseOrderItem.MaterialNumber = MaterialMaster.MaterialNumber
+            PurchaseOrderItem.Plant = Plant.Plant
+
+PurchaseOrderHistory
+  Columns : PurchaseOrderNumber, ItemNumber, HistoryCategory,
+            MaterialDocumentNumber, PostingDate, Quantity,
+            Value, Currency
+  USE FOR : goods receipts posted against POs,
+            invoice receipts against POs,
+            what has actually been received
+  ALIASES : GR history, goods receipt history,
+            what was received, received quantity
+
+SupplierInvoiceHeader                        ~12,745 rows
+  Columns : InvoiceDocumentNumber, FiscalYear,
+            InvoicingParty, InvoiceDate, GrossAmount,
+            Currency, InvoiceStatus,
+            VendorInvoiceReference
+  NOTE    : Open invoices → ClearingDate IS NULL
+            (do NOT filter by InvoiceStatus text)
+  USE FOR : vendor invoices, supplier bills, accounts payable,
+            what vendors charged us, AP invoice total
+  ALIASES : vendor invoice, supplier invoice, AP invoice,
+            supplier bill, what vendors charged,
+            accounts payable invoice, gross amount
+  JOIN    : SupplierInvoiceHeader.InvoicingParty = VendorMaster.VendorNumber
+
+SupplierInvoiceItem
+  Columns : InvoiceDocumentNumber, FiscalYear, ItemNumber,
+            PurchaseOrderNumber, PurchaseOrderItem,
+            MaterialNumber, Quantity, Amount, Currency
+  JOIN    : SupplierInvoiceItem.InvoiceDocumentNumber
+            = SupplierInvoiceHeader.InvoiceDocumentNumber
+
+━━━ MODULE 7: INVENTORY (IM) ━━━
+
+StockByStorageLocation                       ~195 rows
+  Columns : MaterialNumber, Plant, StorageLocation,
+            UnrestrictedStock, Unit
+  USE FOR : current stock, available inventory, stock on hand,
+            how much stock, stock level, available quantity
+  ALIASES : stock, inventory, available stock, stock on hand,
+            unrestricted stock, current inventory,
+            how much do we have
+  JOIN    : StockByStorageLocation.MaterialNumber = MaterialMaster.MaterialNumber
+            StockByStorageLocation.Plant = Plant.Plant
+
+MaterialDocumentHeader
+  Columns : MaterialDocumentNumber, MaterialDocumentYear,
+            PostingDate, DocumentType
+  USE FOR : goods movement document header, posting date
+
+MaterialDocumentItem                         ~107,405 rows
+  Columns : MaterialDocumentNumber, MaterialDocumentYear,
+            ItemNumber, MaterialNumber, Plant,
+            MovementType, Quantity, Unit
+  VALUES  : MovementType → 101=goods receipt from PO,
+            261=component issue to production,
+            601=goods issue for delivery,
+            561=initial stock entry
+  USE FOR : stock movements, goods receipts, goods issues,
+            material transactions, movement history
+  ALIASES : goods movement, stock movement, goods receipt,
+            goods issue, inventory transaction,
+            material movement
+  JOIN    : MaterialDocumentItem.MaterialDocumentNumber
+            = MaterialDocumentHeader.MaterialDocumentNumber
+            MaterialDocumentItem.MaterialNumber = MaterialMaster.MaterialNumber
+
+━━━ MODULE 8: FINANCE (FI) ━━━
+
+AccountingDocumentHeader                     ~18,306 rows
+  Columns : DocumentNumber, CompanyCode, FiscalYear,
+            FiscalPeriod, DocumentType, PostingDate, Currency
+  VALUES  : FiscalPeriod → 1 to 12 (= Jan to Dec)
+            DocumentType → RV=billing, RE=vendor invoice,
+            KZ=vendor payment, DZ=customer payment,
+            WE=goods receipt, WA=goods issue
+  USE FOR : accounting postings, financial documents,
+            posting date, fiscal period, document type
+  ALIASES : accounting document, FI document,
+            financial posting, GL posting
+
+AccountingDocumentLineItem                   ~55,000 rows
+  Columns : DocumentNumber, FiscalYear, CompanyCode,
+            LineItem, GLAccount, CostCenter, ProfitCenter,
+            PostingKey, AmountLocalCurrency, LocalCurrency,
+            TaxAmount, ClearingDocument, ClearingDate
+  USE FOR : GL amounts, posted amounts, cost center amounts,
+            profit center amounts, tax amounts,
+            cleared vs open line items
+  ALIASES : GL amount, posted amount, accounting amount,
+            ledger amount, local currency amount,
+            cost center posting
+  JOIN    : AccountingDocumentLineItem.DocumentNumber
+            = AccountingDocumentHeader.DocumentNumber
+
+CustomerOpenItems                            ~2,359 rows
+  Columns : CustomerNumber, CompanyCode, DocumentNumber,
+            BaselineDate, AmountLocalCurrency,
+            LocalCurrency, ClearingDate
+  NOTE    : Open = ClearingDate IS NULL
+            Overdue = BaselineDate < DATE('now')
+                      AND ClearingDate IS NULL
+  USE FOR : open receivables, what customers owe us,
+            unpaid invoices, AR balance, overdue receivables,
+            accounts receivable aging, DSO
+  ALIASES : open receivable, accounts receivable, AR,
+            what customers owe, unpaid, outstanding,
+            amount due, customer balance, overdue customer
+  JOIN    : CustomerOpenItems.CustomerNumber = CustomerMaster.CustomerNumber
+
+CustomerClearedItems                         ~10,714 rows
+  Columns : CustomerNumber, CompanyCode, DocumentNumber,
+            PostingDate, ClearingDate,
+            AmountLocalCurrency, LocalCurrency
+  USE FOR : paid customer invoices, cleared receivables,
+            payment history, how long customers took to pay
+  ALIASES : cleared receivable, paid invoice,
+            customer payment history, collected amount
+  JOIN    : CustomerClearedItems.CustomerNumber = CustomerMaster.CustomerNumber
+
+VendorOpenItems                              ~2,148 rows
+  Columns : VendorNumber, CompanyCode, DocumentNumber,
+            BaselineDate, AmountLocalCurrency, LocalCurrency
+  NOTE    : Open = no corresponding cleared item
+            Overdue = BaselineDate < DATE('now')
+  USE FOR : what we owe vendors, open payables,
+            accounts payable balance, unpaid vendor invoices,
+            AP aging
+  ALIASES : open payable, accounts payable, AP,
+            what we owe, vendor balance, unpaid vendor,
+            outstanding payable, vendor liability
+  JOIN    : VendorOpenItems.VendorNumber = VendorMaster.VendorNumber
+
+VendorClearedItems                           ~10,714 rows
+  Columns : VendorNumber, CompanyCode, DocumentNumber,
+            PostingDate, ClearingDate,
+            AmountLocalCurrency, LocalCurrency
+  USE FOR : vendor payments made, cleared payables,
+            payment history to vendors
+  ALIASES : cleared payable, vendor payment,
+            paid vendor invoice, vendor payment history
+  JOIN    : VendorClearedItems.VendorNumber = VendorMaster.VendorNumber
+
+AccountingDocumentType
+  Columns : DocumentType, DocumentTypeDescription
+
+━━━ KEY JOIN PATHS ━━━
+Sales order + customer    → SalesOrderHeader.SoldToParty = CustomerMaster.CustomerNumber
+Sales order + items       → SalesOrderItem.SalesOrderNumber = SalesOrderHeader.SalesOrderNumber
+Sales item + material     → SalesOrderItem.MaterialNumber = MaterialMaster.MaterialNumber
+Billing + customer        → BillingDocumentHeader.Payer = CustomerMaster.CustomerNumber
+Billing + items           → BillingDocumentItem.BillingDocument = BillingDocumentHeader.BillingDocument
+Billing item + material   → BillingDocumentItem.MaterialNumber = MaterialMaster.MaterialNumber
+Delivery + customer       → DeliveryHeader.ShipToParty = CustomerMaster.CustomerNumber
+Delivery + items          → DeliveryItem.DeliveryNumber = DeliveryHeader.DeliveryNumber
+Delivery item + material  → DeliveryItem.MaterialNumber = MaterialMaster.MaterialNumber
+Delivery item + plant     → DeliveryItem.Plant = Plant.Plant
+PO + vendor               → PurchaseOrderHeader.VendorNumber = VendorMaster.VendorNumber
+PO + items                → PurchaseOrderItem.PurchaseOrderNumber = PurchaseOrderHeader.PurchaseOrderNumber
+PO item + material        → PurchaseOrderItem.MaterialNumber = MaterialMaster.MaterialNumber
+PO item + plant           → PurchaseOrderItem.Plant = Plant.Plant
+Production + plant        → ProductionOrderHeader.Plant = Plant.Plant
+Production + material     → ProductionOrderHeader.MaterialNumber = MaterialMaster.MaterialNumber
+Confirmation + production → ProductionConfirmation.ProductionOrderNumber = ProductionOrderHeader.ProductionOrderNumber
+Stock + material          → StockByStorageLocation.MaterialNumber = MaterialMaster.MaterialNumber
+Stock + plant             → StockByStorageLocation.Plant = Plant.Plant
+Valuation + material      → MaterialValuation.MaterialNumber = MaterialMaster.MaterialNumber
+Valuation + plant         → MaterialValuation.ValuationArea = Plant.Plant
+Shipment + carrier        → ShipmentHeader.CarrierVendor = VendorMaster.VendorNumber
+Supplier invoice + vendor → SupplierInvoiceHeader.InvoicingParty = VendorMaster.VendorNumber
+AR open items + customer  → CustomerOpenItems.CustomerNumber = CustomerMaster.CustomerNumber
+AP open items + vendor    → VendorOpenItems.VendorNumber = VendorMaster.VendorNumber
+GL line + header          → AccountingDocumentLineItem.DocumentNumber = AccountingDocumentHeader.DocumentNumber

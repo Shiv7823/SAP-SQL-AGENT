@@ -1,0 +1,33 @@
+{
+  "question": "hi",
+  "session_id": "20261012_113233_567886",
+  "total_pipeline_ms": 484.03,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 0.13,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 0.56,
+      "extra": {}
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 483.24,
+      "extra": {}
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.02,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.0,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}

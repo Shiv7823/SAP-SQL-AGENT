@@ -1,0 +1,33 @@
+{
+  "question": "Which customers haven't bought anything recently?",
+  "session_id": "20261009_170023_142648",
+  "total_pipeline_ms": 656.92,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 0.22,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 0.95,
+      "extra": {}
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 655.68,
+      "extra": {}
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.02,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.0,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}

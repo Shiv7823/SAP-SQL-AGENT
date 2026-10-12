@@ -1,0 +1,33 @@
+{
+  "question": "Find the top 10 customers whose billed revenue is highest but whose outstanding receivables are also highest.",
+  "session_id": "20261009_154536_370275",
+  "total_pipeline_ms": 1015.92,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 4.24,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 2.59,
+      "extra": {}
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 1008.72,
+      "extra": {}
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.27,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.0,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}

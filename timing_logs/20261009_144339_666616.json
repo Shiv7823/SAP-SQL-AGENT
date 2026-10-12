@@ -1,0 +1,33 @@
+{
+  "question": "Who spent the most with us?",
+  "session_id": "20261009_144339_666616",
+  "total_pipeline_ms": 980.08,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 0.17,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 0.81,
+      "extra": {}
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 979.02,
+      "extra": {}
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.02,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.0,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}

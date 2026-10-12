@@ -1,0 +1,38 @@
+{
+  "question": "Show all customers",
+  "session_id": "20261009_111711_085292",
+  "total_pipeline_ms": 153875.43,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 3.44,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 6.46,
+      "extra": {
+        "prompt_word_count": 5482
+      }
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 153865.29,
+      "extra": {
+        "output_length_chars": 474,
+        "output_preview": "To show all customers, you would typically query the `CustomerMaster` table, whi"
+      }
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.17,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.0,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}

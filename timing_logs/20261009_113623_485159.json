@@ -1,0 +1,38 @@
+{
+  "question": "Which customers haven't bought anything recently?",
+  "session_id": "20261009_113623_485159",
+  "total_pipeline_ms": 258271.47,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 2.71,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 10.9,
+      "extra": {
+        "prompt_word_count": 5485
+      }
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 258249.86,
+      "extra": {
+        "output_length_chars": 1582,
+        "output_preview": "To find customers who haven't bought anything recently, you can use the followin"
+      }
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.63,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.55,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}

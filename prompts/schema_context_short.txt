@@ -1,0 +1,90 @@
+CompanyCode: CompanyCode, CompanyName, City, Country, Currency
+Plant: Plant, PlantName, CompanyCode, City, Country
+SalesOrganization: SalesOrganization, SalesOrganizationName, CompanyCode, Currency
+PurchasingOrganization: PurchasingOrganization, PurchasingOrganizationName, CompanyCode
+StorageLocation: StorageLocation, StorageLocationName, Plant
+CostCenter: CostCenter, CostCenterName, CompanyCode, ControllingArea
+ProfitCenter: ProfitCenter, ProfitCenterName, CompanyCode, Segment
+GLAccountMaster: GLAccount, GLAccountDescription, AccountType, CompanyCode
+WorkCenter: WorkCenterId, WorkCenterName, Plant, WorkCenterCategory, CostCenter
+
+MaterialMaster: MaterialNumber, MaterialDescription, MaterialType(FERT/ROH/HALB), MaterialGroup, ProductLine, BaseUnit
+MaterialPlantData: MaterialNumber, Plant, SafetyStock, ReorderPoint, LeadTimeDays
+MaterialValuation: MaterialNumber, ValuationArea, StandardPrice, MovingAveragePrice, TotalStock, TotalValue, Currency
+CustomerMaster: CustomerNumber, CustomerName, City, Country, IndustryKey
+CustomerCompanyCode: CustomerNumber, CompanyCode, PaymentTerms, CreditLimit
+VendorMaster: VendorNumber, VendorName, City, Country, IndustryKey
+SalesPriceCondition: MaterialNumber, SalesOrganization, DistributionChannel, Amount, Currency, ValidFrom, ValidTo
+
+SalesOrderHeader: SalesOrderNumber, SalesDocumentType, SalesOrganization, DistributionChannel, SoldToParty, CompanyCode, OrderDate, NetValue, Currency, OverallStatus(A=open/B=partial/C=complete)
+SalesOrderItem: SalesOrderNumber, ItemNumber, MaterialNumber, OrderQuantity, SalesUnit, NetPrice, NetValue, Currency, Plant
+BillingDocumentHeader: BillingDocument, BillingType, BillingDate, SalesOrganization, CompanyCode, Payer, SoldToParty, NetValue, TaxAmount, Currency, AccountingStatus
+BillingDocumentItem: BillingDocument, ItemNumber, MaterialNumber, BilledQuantity, SalesUnit, NetValue, TaxAmount, Plant, SalesOrderNumber
+
+DeliveryHeader: DeliveryNumber, DeliveryType, ShipToParty, SalesOrganization, PlannedGoodsIssueDate, ActualGoodsIssueDate, GoodsMovementStatus(C=shipped/A=pending)
+DeliveryItem: DeliveryNumber, ItemNumber, MaterialNumber, DeliveredQuantity, SalesUnit, Plant, SalesOrderNumber
+ShipmentHeader: ShipmentNumber, CarrierVendor, ShipmentDate, FreightCost, Currency, TotalWeightKg
+ShipmentItem: ShipmentNumber, ItemNumber, DeliveryNumber
+
+ProductionOrderHeader: ProductionOrderNumber, OrderType, Plant, MaterialNumber, OrderQuantity, DeliveredQuantity, Unit, ScheduledStartDate, ScheduledFinishDate, ActualStartDate, ActualFinishDate, OrderStatus(REL=in progress/DLV=delivered/TECO=closed)
+ProductionOrderOperation: ProductionOrderNumber, OperationNumber, WorkCenterId, PlannedLaborHours, OperationQuantity
+ProductionConfirmation: ConfirmationNumber, ProductionOrderNumber, OperationNumber, WorkCenterId, PostingDate, YieldQuantity, ScrapQuantity, ActualLaborHours
+BillOfMaterialHeader: BOMNumber, MaterialNumber, Plant, BOMStatus
+BillOfMaterialItem: BOMNumber, ItemNumber, ComponentMaterial, ComponentQuantity, ComponentUnit
+
+PurchaseOrderHeader: PurchaseOrderNumber, CompanyCode, PurchasingOrganization, VendorNumber, PurchaseOrderDate, Currency
+PurchaseOrderItem: PurchaseOrderNumber, ItemNumber, MaterialNumber, Plant, OrderQuantity, OrderUnit, NetPrice, NetValue, DeliveryDate, DeliveryCompleted(X=done/NULL=incomplete)
+PurchaseOrderHistory: PurchaseOrderNumber, ItemNumber, HistoryCategory, PostingDate, Quantity, Value, Currency
+SupplierInvoiceHeader: InvoiceDocumentNumber, FiscalYear, InvoicingParty, InvoiceDate, GrossAmount, Currency, InvoiceStatus
+SupplierInvoiceItem: InvoiceDocumentNumber, FiscalYear, ItemNumber, PurchaseOrderNumber, MaterialNumber, Quantity, Amount
+
+StockByStorageLocation: MaterialNumber, Plant, StorageLocation, UnrestrictedStock, Unit
+MaterialDocumentHeader: MaterialDocumentNumber, MaterialDocumentYear, PostingDate
+MaterialDocumentItem: MaterialDocumentNumber, MaterialDocumentYear, ItemNumber, MaterialNumber, Plant, MovementType(101=GR/261=prod issue/601=delivery issue), Quantity, Unit
+
+AccountingDocumentHeader: DocumentNumber, CompanyCode, FiscalYear, FiscalPeriod, DocumentType, PostingDate, Currency
+AccountingDocumentLineItem: DocumentNumber, FiscalYear, CompanyCode, LineItem, GLAccount, CostCenter, ProfitCenter, AmountLocalCurrency, LocalCurrency, ClearingDate
+CustomerOpenItems: CustomerNumber, CompanyCode, DocumentNumber, BaselineDate, AmountLocalCurrency, LocalCurrency, ClearingDate(NULL=open)
+CustomerClearedItems: CustomerNumber, CompanyCode, DocumentNumber, PostingDate, ClearingDate, AmountLocalCurrency, LocalCurrency
+VendorOpenItems: VendorNumber, CompanyCode, DocumentNumber, BaselineDate, AmountLocalCurrency, LocalCurrency
+VendorClearedItems: VendorNumber, CompanyCode, DocumentNumber, PostingDate, ClearingDate, AmountLocalCurrency, LocalCurrency
+
+KEY JOINS:
+SalesOrderHeader.SoldToParty = CustomerMaster.CustomerNumber
+SalesOrderItem.SalesOrderNumber = SalesOrderHeader.SalesOrderNumber
+SalesOrderItem.MaterialNumber = MaterialMaster.MaterialNumber
+BillingDocumentHeader.Payer = CustomerMaster.CustomerNumber
+BillingDocumentItem.BillingDocument = BillingDocumentHeader.BillingDocument
+DeliveryHeader.ShipToParty = CustomerMaster.CustomerNumber
+DeliveryItem.DeliveryNumber = DeliveryHeader.DeliveryNumber
+ShipmentHeader.CarrierVendor = VendorMaster.VendorNumber
+PurchaseOrderHeader.VendorNumber = VendorMaster.VendorNumber
+PurchaseOrderItem.PurchaseOrderNumber = PurchaseOrderHeader.PurchaseOrderNumber
+PurchaseOrderItem.MaterialNumber = MaterialMaster.MaterialNumber
+ProductionOrderHeader.MaterialNumber = MaterialMaster.MaterialNumber
+ProductionOrderHeader.Plant = Plant.Plant
+ProductionConfirmation.ProductionOrderNumber = ProductionOrderHeader.ProductionOrderNumber
+StockByStorageLocation.MaterialNumber = MaterialMaster.MaterialNumber
+StockByStorageLocation.Plant = Plant.Plant
+MaterialValuation.MaterialNumber = MaterialMaster.MaterialNumber
+MaterialValuation.ValuationArea = Plant.Plant
+SupplierInvoiceHeader.InvoicingParty = VendorMaster.VendorNumber
+CustomerOpenItems.CustomerNumber = CustomerMaster.CustomerNumber
+VendorOpenItems.VendorNumber = VendorMaster.VendorNumber
+AccountingDocumentLineItem.DocumentNumber = AccountingDocumentHeader.DocumentNumber
+
+OVERDUE RULES:
+Overdue PO: PurchaseOrderItem.DeliveryDate < DATE('now') AND DeliveryCompleted IS NULL
+Overdue production: OrderStatus='REL' AND ScheduledFinishDate < DATE('now')
+Overdue delivery: GoodsMovementStatus='A' AND PlannedGoodsIssueDate < DATE('now')
+Open receivables: CustomerOpenItems WHERE ClearingDate IS NULL
+Open payables: VendorOpenItems (all rows are open)
+
+DATE FILTERS (SQLite):
+This year:  strftime('%Y', col) = strftime('%Y', 'now')
+Last year:  strftime('%Y', col) = CAST(strftime('%Y','now')-1 AS TEXT)
+This month: strftime('%Y-%m', col) = strftime('%Y-%m', 'now')
+Last month: strftime('%Y-%m', col) = strftime('%Y-%m', date('now','-1 month'))
+In 2025:    strftime('%Y', col) = '2025'
+
+COMPANY CODES: 1000=India/INR  2000=USA/USD  3000=Germany/EUR

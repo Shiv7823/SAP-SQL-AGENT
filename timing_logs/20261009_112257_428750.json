@@ -1,0 +1,38 @@
+{
+  "question": "What is the total stock for material AC-CPU-I5 across all plants?",
+  "session_id": "20261009_112257_428750",
+  "total_pipeline_ms": 140094.41,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 1.37,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 5.4,
+      "extra": {
+        "prompt_word_count": 5490
+      }
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 140087.49,
+      "extra": {
+        "output_length_chars": 420,
+        "output_preview": "To find the total stock for material AC-CPU-I5 across all plants, you can use th"
+      }
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.03,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.0,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}

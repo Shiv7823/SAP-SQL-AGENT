@@ -1,0 +1,38 @@
+{
+  "question": "I want to know how our business is doing.",
+  "session_id": "20261009_120816_063819",
+  "total_pipeline_ms": 166805.85,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 1.58,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 7.5,
+      "extra": {
+        "prompt_word_count": 5488
+      }
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 166795.57,
+      "extra": {
+        "output_length_chars": 548,
+        "output_preview": "To get a quick overview of your business performance, you can use the following "
+      }
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.17,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.09,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}

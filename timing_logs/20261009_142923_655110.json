@@ -1,0 +1,33 @@
+{
+  "question": "Top 5 customers",
+  "session_id": "20261009_142923_655110",
+  "total_pipeline_ms": 142494.26,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 0.15,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 0.8,
+      "extra": {}
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 142492.75,
+      "extra": {}
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.39,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.01,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}

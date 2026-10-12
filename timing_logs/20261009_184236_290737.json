@@ -1,0 +1,33 @@
+{
+  "question": "who is the pm of india",
+  "session_id": "20261009_184236_290737",
+  "total_pipeline_ms": 449.93,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 0.22,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 0.92,
+      "extra": {}
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 448.65,
+      "extra": {}
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.04,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.0,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}

@@ -1,0 +1,554 @@
+[
+  {
+    "question": "Show all plants and their cities",
+    "sql": "SELECT Plant, City FROM Plant LIMIT 50",
+    "valid": true,
+    "validation_reason": "OK",
+    "rows": [
+      {
+        "Plant": 1100,
+        "City": "Pune"
+      },
+      {
+        "Plant": 2100,
+        "City": "Austin"
+      },
+      {
+        "Plant": 3100,
+        "City": "Leipzig"
+      }
+    ],
+    "row_count": 3,
+    "columns": [
+      "Plant",
+      "City"
+    ],
+    "answer": "Automatic Computing operates three plants: Plant 1100 in Pune, Plant 2100 in Austin, and Plant 3100 in Leipzig.",
+    "execution_success": true,
+    "elapsed": 19.39
+  },
+  {
+    "question": "Who are our top 5 customers by total order value?",
+    "sql": "SELECT CustomerNumber, CustomerName, SUM(NetValue) AS TotalNetValue \nFROM SalesOrderHeader \nJOIN CustomerMaster ON SalesOrderHeader.SoldToParty = CustomerMaster.CustomerNumber \nGROUP BY CustomerNumber, CustomerName \nORDER BY TotalNetValue DESC \nLIMIT 50",
+    "valid": true,
+    "validation_reason": "OK",
+    "rows": [
+      {
+        "CustomerNumber": 1000464,
+        "CustomerName": "Matrix Computer Distribution LLP",
+        "TotalNetValue": 2458820473.15
+      },
+      {
+        "CustomerNumber": 1000067,
+        "CustomerName": "Vector Infotech Supplies Pvt Ltd",
+        "TotalNetValue": 2080797692.46
+      },
+      {
+        "CustomerNumber": 1000159,
+        "CustomerName": "Lumina Computer Distribution Ltd",
+        "TotalNetValue": 1173741091.97
+      },
+      {
+        "CustomerNumber": 1000446,
+        "CustomerName": "Primus IT Distributors Pvt Ltd",
+        "TotalNetValue": 1084810172.07
+      },
+      {
+        "CustomerNumber": 1000239,
+        "CustomerName": "Brightpath Computer Distribution Ltd",
+        "TotalNetValue": 768013200.9
+      },
+      {
+        "CustomerNumber": 1000425,
+        "CustomerName": "Orbit Computer Distribution Pvt Ltd",
+        "TotalNetValue": 757369004.55
+      },
+      {
+        "CustomerNumber": 1000473,
+        "CustomerName": "Cobalt Digital Distribution LLP",
+        "TotalNetValue": 747439975.16
+      },
+      {
+        "CustomerNumber": 1000387,
+        "CustomerName": "Cobalt Computer Distribution LLP",
+        "TotalNetValue": 725070751.06
+      },
+      {
+        "CustomerNumber": 1000405,
+        "CustomerName": "Lakeshore Infotech Supplies LLP",
+        "TotalNetValue": 717446562.73
+      },
+      {
+        "CustomerNumber": 1000100,
+        "CustomerName": "Synergy Infotech Supplies LLP",
+        "TotalNetValue": 588705098.24
+      },
+      {
+        "CustomerNumber": 1000445,
+        "CustomerName": "Synergy IT Distributors Pvt Ltd",
+        "TotalNetValue": 578440277.49
+      },
+      {
+        "CustomerNumber": 1000397,
+        "CustomerName": "Cascade Infotech Supplies LLP",
+        "TotalNetValue": 562126608.18
+      },
+      {
+        "CustomerNumber": 1000451,
+        "CustomerName": "Redwood Infotech Supplies Pvt Ltd",
+        "TotalNetValue": 559849164.63
+      },
+      {
+        "CustomerNumber": 1000334,
+        "CustomerName": "Northstar Municipal IT Cell Ltd",
+        "TotalNetValue": 551552503.3
+      },
+      {
+        "CustomerNumber": 1000132,
+        "CustomerName": "Trident Infotech Supplies LLP",
+        "TotalNetValue": 524735396.01
+      },
+      {
+        "CustomerNumber": 1000172,
+        "CustomerName": "Bluewave Digital Distribution Ltd",
+        "TotalNetValue": 515452686.91
+      },
+      {
+        "CustomerNumber": 1000075,
+        "CustomerName": "Greenfield Computer Distribution Ltd",
+        "TotalNetValue": 499809144.92
+      },
+      {
+        "CustomerNumber": 1000120,
+        "CustomerName": "Northstar IT Distributors LLP",
+        "TotalNetValue": 469666071.79
+      },
+      {
+        "CustomerNumber": 1000002,
+        "CustomerName": "Unity Computer Distribution Pvt Ltd",
+        "TotalNetValue": 458446777.52
+      },
+      {
+        "CustomerNumber": 1000286,
+        "CustomerName": "Greenfield Digital Distribution LLP",
+        "TotalNetValue": 458312155.8
+      },
+      {
+        "CustomerNumber": 1000042,
+        "CustomerName": "Summit e-Governance Agency Ltd",
+        "TotalNetValue": 455934887.87
+      },
+      {
+        "CustomerNumber": 1000105,
+        "CustomerName": "Evergreen Infotech Supplies Ltd",
+        "TotalNetValue": 425300999.84
+      },
+      {
+        "CustomerNumber": 1000028,
+        "CustomerName": "Northstar Digital Distribution Pvt Ltd",
+        "TotalNetValue": 424228021.56
+      },
+      {
+        "CustomerNumber": 1000210,
+        "CustomerName": "Oakridge Digital Distribution LLP",
+        "TotalNetValue": 423535103.9
+      },
+      {
+        "CustomerNumber": 1000057,
+        "CustomerName": "Vertex Infotech Supplies Pvt Ltd",
+        "TotalNetValue": 418995916.09
+      },
+      {
+        "CustomerNumber": 1000304,
+        "CustomerName": "Omega Infotech Supplies Pvt Ltd",
+        "TotalNetValue": 413096221.14
+      },
+      {
+        "CustomerNumber": 1000148,
+        "CustomerName": "Quantum Computer Distribution Pvt Ltd",
+        "TotalNetValue": 406571460.16
+      },
+      {
+        "CustomerNumber": 1000074,
+        "CustomerName": "Sapphire Infotech Supplies Ltd",
+        "TotalNetValue": 399137828.26
+      },
+      {
+        "CustomerNumber": 1000278,
+        "CustomerName": "Zenith IT Distributors Pvt Ltd",
+        "TotalNetValue": 389808317.06
+      },
+      {
+        "CustomerNumber": 1000041,
+        "CustomerName": "Synergy IT Distributors LLP",
+        "TotalNetValue": 363476095.7
+      },
+      {
+        "CustomerNumber": 1000208,
+        "CustomerName": "Oakridge IT Distributors Ltd",
+        "TotalNetValue": 358125739.92
+      },
+      {
+        "CustomerNumber": 1000448,
+        "CustomerName": "Apex Consulting Pvt Ltd",
+        "TotalNetValue": 349115606.56
+      },
+      {
+        "CustomerNumber": 1000379,
+        "CustomerName": "Meridian Computer Distribution Pvt Ltd",
+        "TotalNetValue": 346078201.59
+      },
+      {
+        "CustomerNumber": 1000252,
+        "CustomerName": "Harbor Infotech Supplies Ltd",
+        "TotalNetValue": 344864478.79
+      },
+      {
+        "CustomerNumber": 1000468,
+        "CustomerName": "Matrix Infotech Supplies Pvt Ltd",
+        "TotalNetValue": 321559142.65
+      },
+      {
+        "CustomerNumber": 1000260,
+        "CustomerName": "Synergy IT Distributors Ltd",
+        "TotalNetValue": 318592224.29
+      },
+      {
+        "CustomerNumber": 1000121,
+        "CustomerName": "Lumina Infotech Supplies LLP",
+        "TotalNetValue": 307160454.11
+      },
+      {
+        "CustomerNumber": 1000477,
+        "CustomerName": "Sapphire IT Distributors Pvt Ltd",
+        "TotalNetValue": 303591016.48
+      },
+      {
+        "CustomerNumber": 1000337,
+        "CustomerName": "Nexus Digital Distribution LLP",
+        "TotalNetValue": 303067298.02
+      },
+      {
+        "CustomerNumber": 1000016,
+        "CustomerName": "Zenith IT Distributors Ltd",
+        "TotalNetValue": 300217581.78
+      },
+      {
+        "CustomerNumber": 1000375,
+        "CustomerName": "Quantum Computer Distribution Ltd",
+        "TotalNetValue": 279173663.1
+      },
+      {
+        "CustomerNumber": 1000231,
+        "CustomerName": "Matrix Financial Services Pvt Ltd",
+        "TotalNetValue": 269381320.06
+      },
+      {
+        "CustomerNumber": 1000051,
+        "CustomerName": "Metro Computer Distribution LLP",
+        "TotalNetValue": 264646906.33
+      },
+      {
+        "CustomerNumber": 1000133,
+        "CustomerName": "Sapphire Municipal IT Cell Pvt Ltd",
+        "TotalNetValue": 260849449.1
+      },
+      {
+        "CustomerNumber": 1000093,
+        "CustomerName": "Oakridge Computer Distribution Ltd",
+        "TotalNetValue": 258237113.23
+      },
+      {
+        "CustomerNumber": 1000047,
+        "CustomerName": "Redwood Web Store Pvt Ltd",
+        "TotalNetValue": 257621989.18
+      },
+      {
+        "CustomerNumber": 1000390,
+        "CustomerName": "Matrix Digital Distribution Ltd",
+        "TotalNetValue": 257545105.99
+      },
+      {
+        "CustomerNumber": 1000203,
+        "CustomerName": "Magna IT Distributors Ltd",
+        "TotalNetValue": 255452466.49
+      },
+      {
+        "CustomerNumber": 1000003,
+        "CustomerName": "Horizon Infotech Supplies LLP",
+        "TotalNetValue": 252367894.66
+      },
+      {
+        "CustomerNumber": 1000175,
+        "CustomerName": "Meridian IT Distributors Ltd",
+        "TotalNetValue": 251390569.25
+      }
+    ],
+    "row_count": 50,
+    "columns": [
+      "CustomerNumber",
+      "CustomerName",
+      "TotalNetValue"
+    ],
+    "answer": "Matrix Computer Distribution LLP is our top customer with a total order value of \u20b924,588,204,731.15. Vector Infotech Supplies Pvt Ltd follows closely with \u20b920,807,976,924.66. Lumina Computer Distribution Ltd ranks third with \u20b911,737,410,919.97. Primus IT Distributors Pvt Ltd is the fourth with \u20b91,084,810,172.07, and Brightpath Computer Distribution Ltd is fifth with \u20b9768,013,200.90.",
+    "execution_success": true
+  },
+  {
+    "question": "What is the current stock level for each material?",
+    "sql": "SELECT MaterialNumber, UnrestrictedStock FROM StockByStorageLocation LIMIT 50",
+    "valid": true,
+    "validation_reason": "OK",
+    "rows": [
+      {
+        "MaterialNumber": "AC-AB14-I5-16-512",
+        "UnrestrictedStock": 1144.0
+      },
+      {
+        "MaterialNumber": "AC-AB14-I5-16-512",
+        "UnrestrictedStock": 637.0
+      },
+      {
+        "MaterialNumber": "AC-AB14-I5-16-512",
+        "UnrestrictedStock": 690.0
+      },
+      {
+        "MaterialNumber": "AC-AB14-I7-16-512",
+        "UnrestrictedStock": 1363.0
+      },
+      {
+        "MaterialNumber": "AC-AB14-I7-16-512",
+        "UnrestrictedStock": 622.0
+      },
+      {
+        "MaterialNumber": "AC-AB14-I7-16-512",
+        "UnrestrictedStock": 753.0
+      },
+      {
+        "MaterialNumber": "AC-AB14-R7-16-512",
+        "UnrestrictedStock": 1261.0
+      },
+      {
+        "MaterialNumber": "AC-AB14-R7-16-512",
+        "UnrestrictedStock": 603.0
+      },
+      {
+        "MaterialNumber": "AC-AB14-R7-16-512",
+        "UnrestrictedStock": 792.0
+      },
+      {
+        "MaterialNumber": "AC-AB15-I5-16-512",
+        "UnrestrictedStock": 1528.0
+      },
+      {
+        "MaterialNumber": "AC-AB15-I5-16-512",
+        "UnrestrictedStock": 601.0
+      },
+      {
+        "MaterialNumber": "AC-AB15-I5-16-512",
+        "UnrestrictedStock": 749.0
+      },
+      {
+        "MaterialNumber": "AC-AB15-I5-8-512",
+        "UnrestrictedStock": 1630.0
+      },
+      {
+        "MaterialNumber": "AC-AB15-I5-8-512",
+        "UnrestrictedStock": 789.0
+      },
+      {
+        "MaterialNumber": "AC-AB15-I5-8-512",
+        "UnrestrictedStock": 685.0
+      },
+      {
+        "MaterialNumber": "AC-AB15-I7-16-1T",
+        "UnrestrictedStock": 1245.0
+      },
+      {
+        "MaterialNumber": "AC-AB15-I7-16-1T",
+        "UnrestrictedStock": 640.0
+      },
+      {
+        "MaterialNumber": "AC-AB15-I7-16-1T",
+        "UnrestrictedStock": 636.0
+      },
+      {
+        "MaterialNumber": "AC-ABP14-I7-16-1T",
+        "UnrestrictedStock": 821.0
+      },
+      {
+        "MaterialNumber": "AC-ABP14-I7-16-1T",
+        "UnrestrictedStock": 379.0
+      },
+      {
+        "MaterialNumber": "AC-ABP14-I7-16-1T",
+        "UnrestrictedStock": 422.0
+      },
+      {
+        "MaterialNumber": "AC-ABP14-I7-32-1T",
+        "UnrestrictedStock": 978.0
+      },
+      {
+        "MaterialNumber": "AC-ABP14-I7-32-1T",
+        "UnrestrictedStock": 542.0
+      },
+      {
+        "MaterialNumber": "AC-ABP14-I7-32-1T",
+        "UnrestrictedStock": 440.0
+      },
+      {
+        "MaterialNumber": "AC-ABP14-R7-16-512",
+        "UnrestrictedStock": 839.0
+      },
+      {
+        "MaterialNumber": "AC-ABP14-R7-16-512",
+        "UnrestrictedStock": 399.0
+      },
+      {
+        "MaterialNumber": "AC-ABP14-R7-16-512",
+        "UnrestrictedStock": 532.0
+      },
+      {
+        "MaterialNumber": "AC-ACC-BAG",
+        "UnrestrictedStock": 2203.0
+      },
+      {
+        "MaterialNumber": "AC-ACC-BAG",
+        "UnrestrictedStock": 1030.0
+      },
+      {
+        "MaterialNumber": "AC-ACC-BAG",
+        "UnrestrictedStock": 1127.0
+      },
+      {
+        "MaterialNumber": "AC-ACC-CHG65",
+        "UnrestrictedStock": 2100.0
+      },
+      {
+        "MaterialNumber": "AC-ACC-CHG65",
+        "UnrestrictedStock": 911.0
+      },
+      {
+        "MaterialNumber": "AC-ACC-CHG65",
+        "UnrestrictedStock": 1025.0
+      },
+      {
+        "MaterialNumber": "AC-ACC-DOCK",
+        "UnrestrictedStock": 2096.0
+      },
+      {
+        "MaterialNumber": "AC-ACC-DOCK",
+        "UnrestrictedStock": 841.0
+      },
+      {
+        "MaterialNumber": "AC-ACC-DOCK",
+        "UnrestrictedStock": 1181.0
+      },
+      {
+        "MaterialNumber": "AC-ACC-HDST",
+        "UnrestrictedStock": 2198.0
+      },
+      {
+        "MaterialNumber": "AC-ACC-HDST",
+        "UnrestrictedStock": 912.0
+      },
+      {
+        "MaterialNumber": "AC-ACC-HDST",
+        "UnrestrictedStock": 1349.0
+      },
+      {
+        "MaterialNumber": "AC-ACC-HUB",
+        "UnrestrictedStock": 2102.0
+      },
+      {
+        "MaterialNumber": "AC-ACC-HUB",
+        "UnrestrictedStock": 1021.0
+      },
+      {
+        "MaterialNumber": "AC-ACC-HUB",
+        "UnrestrictedStock": 1168.0
+      },
+      {
+        "MaterialNumber": "AC-ACC-MOUSE",
+        "UnrestrictedStock": 2475.0
+      },
+      {
+        "MaterialNumber": "AC-ACC-MOUSE",
+        "UnrestrictedStock": 1395.0
+      },
+      {
+        "MaterialNumber": "AC-ACC-MOUSE",
+        "UnrestrictedStock": 1036.0
+      },
+      {
+        "MaterialNumber": "AC-ACC-PRIV",
+        "UnrestrictedStock": 2670.0
+      },
+      {
+        "MaterialNumber": "AC-ACC-PRIV",
+        "UnrestrictedStock": 913.0
+      },
+      {
+        "MaterialNumber": "AC-ACC-PRIV",
+        "UnrestrictedStock": 1042.0
+      },
+      {
+        "MaterialNumber": "AC-ACC-XSSD",
+        "UnrestrictedStock": 2336.0
+      },
+      {
+        "MaterialNumber": "AC-ACC-XSSD",
+        "UnrestrictedStock": 1284.0
+      }
+    ],
+    "row_count": 50,
+    "columns": [
+      "MaterialNumber",
+      "UnrestrictedStock"
+    ],
+    "answer": "The current stock level for each material ranges from 379 units to 2,670 units.",
+    "execution_success": true,
+    "elapsed": 76.8
+  },
+  {
+    "question": "How many production orders exist for each plant?",
+    "sql": "SELECT Plant, COUNT(ProductionOrderNumber) AS ProductionOrderCount \nFROM ProductionOrderHeader \nGROUP BY Plant \nLIMIT 50",
+    "valid": true,
+    "validation_reason": "OK",
+    "rows": [
+      {
+        "Plant": 1100,
+        "ProductionOrderCount": 2401
+      },
+      {
+        "Plant": 2100,
+        "ProductionOrderCount": 1586
+      },
+      {
+        "Plant": 3100,
+        "ProductionOrderCount": 1848
+      }
+    ],
+    "row_count": 3,
+    "columns": [
+      "Plant",
+      "ProductionOrderCount"
+    ],
+    "answer": "Plant 1100 has 2401 production orders, Plant 2100 has 1586 production orders, and Plant 3100 has 1848 production orders.",
+    "execution_success": true,
+    "elapsed": 40.23
+  },
+  {
+    "question": "Show all vendor invoices that are still open",
+    "sql": "SELECT InvoiceDocumentNumber FROM SupplierInvoiceHeader WHERE InvoiceStatus = 'Open' LIMIT 50",
+    "valid": true,
+    "validation_reason": "OK",
+    "rows": [],
+    "row_count": 0,
+    "columns": [
+      "InvoiceDocumentNumber"
+    ],
+    "answer": "No data was found for this query. The database may not contain records matching your criteria.",
+    "execution_success": true,
+    "elapsed": 13.22
+  }
+]

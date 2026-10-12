@@ -1,0 +1,33 @@
+{
+  "question": "Who are our top customers?",
+  "session_id": "20261012_102332_217201",
+  "total_pipeline_ms": 1052.96,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 3.54,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 1.4,
+      "extra": {}
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 1046.19,
+      "extra": {}
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.31,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.17,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}

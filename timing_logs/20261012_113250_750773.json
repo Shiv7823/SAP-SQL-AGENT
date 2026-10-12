@@ -1,0 +1,18 @@
+{
+  "question": "Show me total revenue of 2026",
+  "session_id": "20261012_113250_750773",
+  "total_pipeline_ms": 45208.51,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 0.18,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 0.77,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "prompt_assembly"
+}

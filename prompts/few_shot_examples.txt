@@ -1,0 +1,210 @@
+Q: Show all customers
+SQL: SELECT CustomerNumber, CustomerName, City, Country, IndustryKey FROM CustomerMaster ORDER BY CustomerName LIMIT 50;
+---
+Q: Show all vendors
+SQL: SELECT VendorNumber, VendorName, City, Country, IndustryKey FROM VendorMaster ORDER BY VendorName LIMIT 50;
+---
+Q: Show all materials
+SQL: SELECT MaterialNumber, MaterialDescription, MaterialType, MaterialGroup, ProductLine, BaseUnit FROM MaterialMaster ORDER BY MaterialNumber LIMIT 50;
+---
+Q: Show all plants
+SQL: SELECT Plant, PlantName, CompanyCode, City, Country FROM Plant ORDER BY Plant LIMIT 50;
+---
+Q: Show all company codes
+SQL: SELECT CompanyCode, CompanyName, City, Country, Currency FROM CompanyCode ORDER BY CompanyCode;
+---
+Q: Show all sales orders
+SQL: SELECT SalesOrderNumber, SoldToParty, SalesOrganization, OrderDate, NetValue, Currency, OverallStatus FROM SalesOrderHeader ORDER BY OrderDate DESC LIMIT 50;
+---
+Q: Show all purchase orders
+SQL: SELECT PurchaseOrderNumber, VendorNumber, CompanyCode, PurchaseOrderDate, Currency FROM PurchaseOrderHeader ORDER BY PurchaseOrderDate DESC LIMIT 50;
+---
+Q: Show all deliveries
+SQL: SELECT DeliveryNumber, ShipToParty, SalesOrganization, PlannedGoodsIssueDate, ActualGoodsIssueDate, GoodsMovementStatus FROM DeliveryHeader ORDER BY PlannedGoodsIssueDate DESC LIMIT 50;
+---
+Q: Show all production orders
+SQL: SELECT ProductionOrderNumber, MaterialNumber, Plant, OrderQuantity, DeliveredQuantity, Unit, OrderStatus, ScheduledStartDate, ScheduledFinishDate FROM ProductionOrderHeader ORDER BY ScheduledStartDate DESC LIMIT 50;
+---
+Q: Show all billing documents
+SQL: SELECT BillingDocument, BillingType, BillingDate, SalesOrganization, Payer, NetValue, Currency FROM BillingDocumentHeader ORDER BY BillingDate DESC LIMIT 50;
+---
+Q: Show customer names and their countries
+SQL: SELECT CustomerNumber, CustomerName, City, Region, Country FROM CustomerMaster ORDER BY Country, CustomerName LIMIT 50;
+---
+Q: Show vendor names and their countries
+SQL: SELECT VendorNumber, VendorName, City, Region, Country FROM VendorMaster ORDER BY Country, VendorName LIMIT 50;
+---
+Q: Show material names and material types
+SQL: SELECT MaterialNumber, MaterialDescription, MaterialType, MaterialGroup, ProductLine FROM MaterialMaster ORDER BY MaterialType, MaterialDescription LIMIT 50;
+---
+Q: Show plant names and their company codes
+SQL: SELECT pl.Plant, pl.PlantName, pl.City, pl.Country, cc.CompanyName FROM Plant pl JOIN CompanyCode cc ON pl.CompanyCode = cc.CompanyCode ORDER BY pl.Plant;
+---
+Q: Show sales orders created in 2025
+SQL: SELECT SalesOrderNumber, SoldToParty, OrderDate, NetValue, Currency, OverallStatus FROM SalesOrderHeader WHERE strftime('%Y', OrderDate) = '2025' ORDER BY OrderDate DESC LIMIT 50;
+---
+Q: Show purchase orders created in 2026
+SQL: SELECT PurchaseOrderNumber, VendorNumber, CompanyCode, PurchaseOrderDate, Currency FROM PurchaseOrderHeader WHERE strftime('%Y', PurchaseOrderDate) = '2026' ORDER BY PurchaseOrderDate DESC LIMIT 50;
+---
+Q: Show the top 10 sales orders by value
+SQL: SELECT soh.SalesOrderNumber, cm.CustomerName, soh.OrderDate, soh.NetValue, soh.Currency FROM SalesOrderHeader soh JOIN CustomerMaster cm ON soh.SoldToParty = cm.CustomerNumber ORDER BY soh.NetValue DESC LIMIT 10;
+---
+Q: Show the top 10 customers by sales value
+SQL: SELECT soh.SoldToParty, cm.CustomerName, cm.Country, SUM(soh.NetValue) AS TotalSales, soh.Currency FROM SalesOrderHeader soh JOIN CustomerMaster cm ON soh.SoldToParty = cm.CustomerNumber GROUP BY soh.SoldToParty, cm.CustomerName, cm.Country, soh.Currency ORDER BY TotalSales DESC LIMIT 10;
+---
+Q: Show total sales for each customer
+SQL: SELECT soh.SoldToParty, cm.CustomerName, cm.Country, COUNT(*) AS OrderCount, SUM(soh.NetValue) AS TotalSales, soh.Currency FROM SalesOrderHeader soh JOIN CustomerMaster cm ON soh.SoldToParty = cm.CustomerNumber GROUP BY soh.SoldToParty, cm.CustomerName, cm.Country, soh.Currency ORDER BY TotalSales DESC;
+---
+Q: Show total purchases for each vendor
+SQL: SELECT poh.VendorNumber, vm.VendorName, vm.Country, COUNT(*) AS POCount, SUM(poi.NetValue) AS TotalPurchases, poh.Currency FROM PurchaseOrderHeader poh JOIN PurchaseOrderItem poi ON poh.PurchaseOrderNumber = poi.PurchaseOrderNumber JOIN VendorMaster vm ON poh.VendorNumber = vm.VendorNumber GROUP BY poh.VendorNumber, vm.VendorName, vm.Country, poh.Currency ORDER BY TotalPurchases DESC;
+---
+Q: Show total sales for each material
+SQL: SELECT soi.MaterialNumber, mm.MaterialDescription, mm.MaterialType, SUM(soi.OrderQuantity) AS TotalQty, SUM(soi.NetValue) AS TotalSales, soi.Currency FROM SalesOrderItem soi JOIN MaterialMaster mm ON soi.MaterialNumber = mm.MaterialNumber GROUP BY soi.MaterialNumber, mm.MaterialDescription, mm.MaterialType, soi.Currency ORDER BY TotalSales DESC;
+---
+Q: Show total production for each material
+SQL: SELECT poh.MaterialNumber, mm.MaterialDescription, SUM(poh.OrderQuantity) AS TotalPlanned, SUM(poh.DeliveredQuantity) AS TotalDelivered, poh.Unit FROM ProductionOrderHeader poh JOIN MaterialMaster mm ON poh.MaterialNumber = mm.MaterialNumber GROUP BY poh.MaterialNumber, mm.MaterialDescription, poh.Unit ORDER BY TotalDelivered DESC;
+---
+Q: Show total stock for each material
+SQL: SELECT sb.MaterialNumber, mm.MaterialDescription, mm.MaterialType, SUM(sb.UnrestrictedStock) AS TotalStock, sb.Unit FROM StockByStorageLocation sb JOIN MaterialMaster mm ON sb.MaterialNumber = mm.MaterialNumber GROUP BY sb.MaterialNumber, mm.MaterialDescription, mm.MaterialType, sb.Unit ORDER BY TotalStock DESC;
+---
+Q: Show deliveries for each plant
+SQL: SELECT di.Plant, pl.PlantName, COUNT(DISTINCT dh.DeliveryNumber) AS DeliveryCount, SUM(dh.TotalWeightKg) AS TotalWeightKg FROM DeliveryHeader dh JOIN DeliveryItem di ON dh.DeliveryNumber = di.DeliveryNumber JOIN Plant pl ON di.Plant = pl.Plant GROUP BY di.Plant, pl.PlantName ORDER BY DeliveryCount DESC;
+---
+Q: Show purchase orders for each company code
+SQL: SELECT poh.CompanyCode, cc.CompanyName, COUNT(*) AS POCount, SUM(poi.NetValue) AS TotalValue, poh.Currency FROM PurchaseOrderHeader poh JOIN PurchaseOrderItem poi ON poh.PurchaseOrderNumber = poi.PurchaseOrderNumber JOIN CompanyCode cc ON poh.CompanyCode = cc.CompanyCode GROUP BY poh.CompanyCode, cc.CompanyName, poh.Currency ORDER BY TotalValue DESC;
+---
+Q: Who are our customers / give me a list of our customers
+SQL: SELECT CustomerNumber, CustomerName, City, Country, IndustryKey FROM CustomerMaster ORDER BY CustomerName LIMIT 50;
+---
+Q: Which customers buy the most from us / who are our top customers / biggest customers
+SQL: SELECT soh.SoldToParty, cm.CustomerName, cm.Country, COUNT(*) AS OrderCount, SUM(soh.NetValue) AS TotalSales, soh.Currency FROM SalesOrderHeader soh JOIN CustomerMaster cm ON soh.SoldToParty = cm.CustomerNumber GROUP BY soh.SoldToParty, cm.CustomerName, cm.Country, soh.Currency ORDER BY TotalSales DESC LIMIT 10;
+---
+Q: What did we sell last year / tell me what we sold in 2025
+SQL: SELECT soi.MaterialNumber, mm.MaterialDescription, SUM(soi.OrderQuantity) AS TotalQty, SUM(soi.NetValue) AS TotalSales, soi.Currency FROM SalesOrderItem soi JOIN MaterialMaster mm ON soi.MaterialNumber = mm.MaterialNumber JOIN SalesOrderHeader soh ON soi.SalesOrderNumber = soh.SalesOrderNumber WHERE strftime('%Y', soh.OrderDate) = CAST(strftime('%Y','now')-1 AS TEXT) GROUP BY soi.MaterialNumber, mm.MaterialDescription, soi.Currency ORDER BY TotalSales DESC;
+---
+Q: How much business did we do in 2025 / show me our sales in 2025
+SQL: SELECT SalesOrganization, COUNT(*) AS OrderCount, SUM(NetValue) AS TotalSales, Currency FROM SalesOrderHeader WHERE strftime('%Y', OrderDate) = '2025' GROUP BY SalesOrganization, Currency ORDER BY TotalSales DESC;
+---
+Q: Show me our biggest sales / top sales orders
+SQL: SELECT soh.SalesOrderNumber, cm.CustomerName, soh.OrderDate, soh.NetValue, soh.Currency FROM SalesOrderHeader soh JOIN CustomerMaster cm ON soh.SoldToParty = cm.CustomerNumber ORDER BY soh.NetValue DESC LIMIT 10;
+---
+Q: Which products are selling the most / best selling products / what products do we sell the most
+SQL: SELECT soi.MaterialNumber, mm.MaterialDescription, SUM(soi.OrderQuantity) AS TotalQty, SUM(soi.NetValue) AS TotalRevenue, soi.Currency FROM SalesOrderItem soi JOIN MaterialMaster mm ON soi.MaterialNumber = mm.MaterialNumber GROUP BY soi.MaterialNumber, mm.MaterialDescription, soi.Currency ORDER BY TotalRevenue DESC LIMIT 10;
+---
+Q: Which products are low in stock / do we have enough stock
+SQL: SELECT sb.MaterialNumber, mm.MaterialDescription, sb.Plant, pl.PlantName, sb.UnrestrictedStock, mpd.SafetyStock, sb.Unit FROM StockByStorageLocation sb JOIN MaterialMaster mm ON sb.MaterialNumber = mm.MaterialNumber JOIN Plant pl ON sb.Plant = pl.Plant LEFT JOIN MaterialPlantData mpd ON sb.MaterialNumber = mpd.MaterialNumber AND sb.Plant = mpd.Plant WHERE sb.UnrestrictedStock < mpd.SafetyStock ORDER BY sb.UnrestrictedStock ASC LIMIT 50;
+---
+Q: What do we currently have in inventory / current stock levels
+SQL: SELECT sb.MaterialNumber, mm.MaterialDescription, mm.MaterialType, sb.Plant, pl.PlantName, SUM(sb.UnrestrictedStock) AS TotalStock, sb.Unit FROM StockByStorageLocation sb JOIN MaterialMaster mm ON sb.MaterialNumber = mm.MaterialNumber JOIN Plant pl ON sb.Plant = pl.Plant GROUP BY sb.MaterialNumber, mm.MaterialDescription, mm.MaterialType, sb.Plant, pl.PlantName, sb.Unit ORDER BY TotalStock DESC LIMIT 50;
+---
+Q: Which plants have the most stock
+SQL: SELECT sb.Plant, pl.PlantName, SUM(sb.UnrestrictedStock) AS TotalStock FROM StockByStorageLocation sb JOIN Plant pl ON sb.Plant = pl.Plant GROUP BY sb.Plant, pl.PlantName ORDER BY TotalStock DESC;
+---
+Q: Show me what we bought recently / what did we buy lately
+SQL: SELECT poh.PurchaseOrderNumber, vm.VendorName, poi.MaterialNumber, mm.MaterialDescription, poi.OrderQuantity, poi.NetValue, poh.Currency, poh.PurchaseOrderDate FROM PurchaseOrderHeader poh JOIN PurchaseOrderItem poi ON poh.PurchaseOrderNumber = poi.PurchaseOrderNumber JOIN VendorMaster vm ON poh.VendorNumber = vm.VendorNumber JOIN MaterialMaster mm ON poi.MaterialNumber = mm.MaterialNumber WHERE poh.PurchaseOrderDate > DATE('now', '-90 days') ORDER BY poh.PurchaseOrderDate DESC LIMIT 50;
+---
+Q: Who do we buy from the most / biggest suppliers / which suppliers are our biggest
+SQL: SELECT poh.VendorNumber, vm.VendorName, vm.Country, COUNT(*) AS POCount, SUM(poi.NetValue) AS TotalSpend, poh.Currency FROM PurchaseOrderHeader poh JOIN PurchaseOrderItem poi ON poh.PurchaseOrderNumber = poi.PurchaseOrderNumber JOIN VendorMaster vm ON poh.VendorNumber = vm.VendorNumber GROUP BY poh.VendorNumber, vm.VendorName, vm.Country, poh.Currency ORDER BY TotalSpend DESC LIMIT 10;
+---
+Q: How much are we spending on purchases / total purchase spend
+SQL: SELECT poh.CompanyCode, cc.CompanyName, SUM(poi.NetValue) AS TotalSpend, poh.Currency FROM PurchaseOrderHeader poh JOIN PurchaseOrderItem poi ON poh.PurchaseOrderNumber = poi.PurchaseOrderNumber JOIN CompanyCode cc ON poh.CompanyCode = cc.CompanyCode GROUP BY poh.CompanyCode, cc.CompanyName, poh.Currency ORDER BY TotalSpend DESC;
+---
+Q: What orders are still waiting to be delivered / orders not yet delivered / is anyone waiting for their order
+SQL: SELECT soh.SalesOrderNumber, cm.CustomerName, soh.OrderDate, soh.RequestedDeliveryDate, soh.NetValue, soh.Currency FROM SalesOrderHeader soh JOIN CustomerMaster cm ON soh.SoldToParty = cm.CustomerNumber WHERE soh.OverallStatus IN ('A', 'B') ORDER BY soh.RequestedDeliveryDate ASC LIMIT 50;
+---
+Q: Which deliveries are delayed / show me delayed deliveries
+SQL: SELECT dh.DeliveryNumber, cm.CustomerName, dh.PlannedGoodsIssueDate, dh.ActualGoodsIssueDate, dh.TotalWeightKg FROM DeliveryHeader dh JOIN CustomerMaster cm ON dh.ShipToParty = cm.CustomerNumber WHERE dh.GoodsMovementStatus = 'A' AND dh.PlannedGoodsIssueDate < DATE('now') ORDER BY dh.PlannedGoodsIssueDate ASC LIMIT 50;
+---
+Q: How much have we billed our customers / total billing by customer
+SQL: SELECT bdh.Payer, cm.CustomerName, cm.Country, COUNT(*) AS InvoiceCount, SUM(bdh.NetValue) AS TotalBilled, bdh.Currency FROM BillingDocumentHeader bdh JOIN CustomerMaster cm ON bdh.Payer = cm.CustomerNumber GROUP BY bdh.Payer, cm.CustomerName, cm.Country, bdh.Currency ORDER BY TotalBilled DESC LIMIT 50;
+---
+Q: Who owes us money / which customers have unpaid amounts / accounts receivable / what customers owe us
+SQL: SELECT coi.CustomerNumber, cm.CustomerName, cm.Country, coi.CompanyCode, SUM(coi.AmountLocalCurrency) AS TotalOwed, coi.LocalCurrency FROM CustomerOpenItems coi JOIN CustomerMaster cm ON coi.CustomerNumber = cm.CustomerNumber WHERE coi.ClearingDate IS NULL GROUP BY coi.CustomerNumber, cm.CustomerName, cm.Country, coi.CompanyCode, coi.LocalCurrency ORDER BY TotalOwed DESC LIMIT 50;
+---
+Q: Who do we still need to pay / which suppliers have not been paid / vendor payables / what do we owe vendors
+SQL: SELECT voi.VendorNumber, vm.VendorName, vm.Country, voi.CompanyCode, SUM(voi.AmountLocalCurrency) AS TotalOwed, voi.LocalCurrency FROM VendorOpenItems voi JOIN VendorMaster vm ON voi.VendorNumber = vm.VendorNumber GROUP BY voi.VendorNumber, vm.VendorName, vm.Country, voi.CompanyCode, voi.LocalCurrency ORDER BY TotalOwed DESC LIMIT 50;
+---
+Q: How much did we produce this year / production this year
+SQL: SELECT poh.MaterialNumber, mm.MaterialDescription, poh.Plant, pl.PlantName, SUM(poh.OrderQuantity) AS PlannedQty, SUM(poh.DeliveredQuantity) AS ProducedQty, poh.Unit FROM ProductionOrderHeader poh JOIN MaterialMaster mm ON poh.MaterialNumber = mm.MaterialNumber JOIN Plant pl ON poh.Plant = pl.Plant WHERE strftime('%Y', poh.ScheduledStartDate) = strftime('%Y', 'now') GROUP BY poh.MaterialNumber, mm.MaterialDescription, poh.Plant, pl.PlantName, poh.Unit ORDER BY ProducedQty DESC;
+---
+Q: Which products are we producing the most / highest production materials
+SQL: SELECT poh.MaterialNumber, mm.MaterialDescription, SUM(poh.DeliveredQuantity) AS TotalProduced, poh.Unit FROM ProductionOrderHeader poh JOIN MaterialMaster mm ON poh.MaterialNumber = mm.MaterialNumber GROUP BY poh.MaterialNumber, mm.MaterialDescription, poh.Unit ORDER BY TotalProduced DESC LIMIT 10;
+---
+Q: Which production orders have problems / production issues / overdue production orders
+SQL: SELECT ProductionOrderNumber, MaterialNumber, Plant, OrderQuantity, DeliveredQuantity, Unit, OrderStatus, ScheduledFinishDate, ActualFinishDate FROM ProductionOrderHeader WHERE ActualFinishDate > ScheduledFinishDate OR (ActualFinishDate IS NULL AND ScheduledFinishDate < DATE('now') AND OrderStatus = 'REL') ORDER BY ScheduledFinishDate ASC LIMIT 50;
+---
+Q: Where are we producing the most / which plant is performing best / best performing plant
+SQL: SELECT poh.Plant, pl.PlantName, SUM(poh.DeliveredQuantity) AS TotalProduced, COUNT(*) AS OrderCount FROM ProductionOrderHeader poh JOIN Plant pl ON poh.Plant = pl.Plant GROUP BY poh.Plant, pl.PlantName ORDER BY TotalProduced DESC;
+---
+Q: Show me customers who ordered a lot / customers with many orders
+SQL: SELECT soh.SoldToParty, cm.CustomerName, cm.Country, COUNT(*) AS OrderCount, SUM(soh.NetValue) AS TotalValue, soh.Currency FROM SalesOrderHeader soh JOIN CustomerMaster cm ON soh.SoldToParty = cm.CustomerNumber GROUP BY soh.SoldToParty, cm.CustomerName, cm.Country, soh.Currency ORDER BY OrderCount DESC LIMIT 20;
+---
+Q: Which customers stopped buying from us / customers not buying recently / who hasn't bought recently
+SQL: SELECT cm.CustomerNumber, cm.CustomerName, cm.Country, MAX(soh.OrderDate) AS LastOrderDate FROM CustomerMaster cm LEFT JOIN SalesOrderHeader soh ON cm.CustomerNumber = soh.SoldToParty GROUP BY cm.CustomerNumber, cm.CustomerName, cm.Country HAVING LastOrderDate < DATE('now', '-180 days') OR LastOrderDate IS NULL ORDER BY LastOrderDate ASC LIMIT 50;
+---
+Q: Who bought something from us in 2025 but not in 2026
+SQL: SELECT DISTINCT soh1.SoldToParty, cm.CustomerName, cm.Country FROM SalesOrderHeader soh1 JOIN CustomerMaster cm ON soh1.SoldToParty = cm.CustomerNumber WHERE strftime('%Y', soh1.OrderDate) = '2025' AND soh1.SoldToParty NOT IN (SELECT DISTINCT SoldToParty FROM SalesOrderHeader WHERE strftime('%Y', OrderDate) = '2026') ORDER BY cm.CustomerName LIMIT 50;
+---
+Q: Which products are being sold but we don't have much stock / selling but low stock
+SQL: SELECT soi.MaterialNumber, mm.MaterialDescription, SUM(soi.OrderQuantity) AS SalesQty, COALESCE(SUM(sb.UnrestrictedStock), 0) AS CurrentStock FROM SalesOrderItem soi JOIN MaterialMaster mm ON soi.MaterialNumber = mm.MaterialNumber JOIN SalesOrderHeader soh ON soi.SalesOrderNumber = soh.SalesOrderNumber LEFT JOIN StockByStorageLocation sb ON soi.MaterialNumber = sb.MaterialNumber WHERE strftime('%Y', soh.OrderDate) = strftime('%Y', 'now') GROUP BY soi.MaterialNumber, mm.MaterialDescription HAVING CurrentStock < SalesQty ORDER BY CurrentStock ASC LIMIT 50;
+---
+Q: What products are we buying from multiple suppliers
+SQL: SELECT poi.MaterialNumber, mm.MaterialDescription, COUNT(DISTINCT poh.VendorNumber) AS SupplierCount FROM PurchaseOrderItem poi JOIN PurchaseOrderHeader poh ON poi.PurchaseOrderNumber = poh.PurchaseOrderNumber JOIN MaterialMaster mm ON poi.MaterialNumber = mm.MaterialNumber GROUP BY poi.MaterialNumber, mm.MaterialDescription HAVING SupplierCount > 1 ORDER BY SupplierCount DESC LIMIT 50;
+---
+Q: Which suppliers are supplying multiple plants
+SQL: SELECT poh.VendorNumber, vm.VendorName, COUNT(DISTINCT poi.Plant) AS PlantCount, GROUP_CONCAT(DISTINCT poi.Plant) AS Plants FROM PurchaseOrderHeader poh JOIN PurchaseOrderItem poi ON poh.PurchaseOrderNumber = poi.PurchaseOrderNumber JOIN VendorMaster vm ON poh.VendorNumber = vm.VendorNumber GROUP BY poh.VendorNumber, vm.VendorName HAVING PlantCount > 1 ORDER BY PlantCount DESC LIMIT 50;
+---
+Q: Show me our sales month by month / monthly sales trend
+SQL: SELECT strftime('%Y-%m', OrderDate) AS Month, COUNT(*) AS OrderCount, SUM(NetValue) AS TotalSales, Currency FROM SalesOrderHeader GROUP BY strftime('%Y-%m', OrderDate), Currency ORDER BY Month;
+---
+Q: How are our sales doing this year / sales performance this year
+SQL: SELECT strftime('%Y-%m', OrderDate) AS Month, COUNT(*) AS OrderCount, SUM(NetValue) AS MonthlySales, Currency FROM SalesOrderHeader WHERE strftime('%Y', OrderDate) = strftime('%Y', 'now') GROUP BY strftime('%Y-%m', OrderDate), Currency ORDER BY Month;
+---
+Q: Compare our sales between 2025 and 2026 / sales comparison by year
+SQL: SELECT strftime('%Y', OrderDate) AS Year, COUNT(*) AS OrderCount, SUM(NetValue) AS TotalSales, Currency FROM SalesOrderHeader WHERE strftime('%Y', OrderDate) IN ('2025', '2026') GROUP BY strftime('%Y', OrderDate), Currency ORDER BY Year;
+---
+Q: Which customers increased their purchases / growing customers
+SQL: SELECT soh.SoldToParty, cm.CustomerName, SUM(CASE WHEN strftime('%Y', soh.OrderDate) = '2025' THEN soh.NetValue ELSE 0 END) AS Sales2025, SUM(CASE WHEN strftime('%Y', soh.OrderDate) = '2026' THEN soh.NetValue ELSE 0 END) AS Sales2026 FROM SalesOrderHeader soh JOIN CustomerMaster cm ON soh.SoldToParty = cm.CustomerNumber WHERE strftime('%Y', soh.OrderDate) IN ('2025', '2026') GROUP BY soh.SoldToParty, cm.CustomerName HAVING Sales2026 > Sales2025 ORDER BY (Sales2026 - Sales2025) DESC LIMIT 20;
+---
+Q: Which products are growing in sales
+SQL: SELECT soi.MaterialNumber, mm.MaterialDescription, SUM(CASE WHEN strftime('%Y', soh.OrderDate) = '2025' THEN soi.NetValue ELSE 0 END) AS Sales2025, SUM(CASE WHEN strftime('%Y', soh.OrderDate) = '2026' THEN soi.NetValue ELSE 0 END) AS Sales2026 FROM SalesOrderItem soi JOIN SalesOrderHeader soh ON soi.SalesOrderNumber = soh.SalesOrderNumber JOIN MaterialMaster mm ON soi.MaterialNumber = mm.MaterialNumber WHERE strftime('%Y', soh.OrderDate) IN ('2025', '2026') GROUP BY soi.MaterialNumber, mm.MaterialDescription HAVING Sales2026 > Sales2025 ORDER BY (Sales2026 - Sales2025) DESC LIMIT 20;
+---
+Q: Where are we making the most money / most profitable region or company
+SQL: SELECT soh.CompanyCode, cc.CompanyName, cc.Currency, COUNT(*) AS OrderCount, SUM(soh.NetValue) AS TotalRevenue FROM SalesOrderHeader soh JOIN CompanyCode cc ON soh.CompanyCode = cc.CompanyCode GROUP BY soh.CompanyCode, cc.CompanyName, cc.Currency ORDER BY TotalRevenue DESC;
+---
+Q: Give me a quick view of our business / how is our business doing / show me anything important about our sales
+SQL: SELECT strftime('%Y', OrderDate) AS Year, COUNT(*) AS TotalOrders, SUM(NetValue) AS TotalSales, Currency FROM SalesOrderHeader GROUP BY strftime('%Y', OrderDate), Currency ORDER BY Year DESC LIMIT 10;
+---
+Q: Show purchase orders where delivery date has passed but delivery is incomplete / overdue POs not yet received
+SQL: SELECT poh.PurchaseOrderNumber, poh.PurchaseOrderDate, poh.CompanyCode, poh.VendorNumber, poi.MaterialNumber, poi.DeliveryDate, poi.OrderQuantity, poi.NetValue, poi.Currency FROM PurchaseOrderHeader poh JOIN PurchaseOrderItem poi ON poh.PurchaseOrderNumber = poi.PurchaseOrderNumber WHERE poi.DeliveryDate < DATE('now') AND (poi.DeliveryCompleted IS NULL OR poi.DeliveryCompleted != 'X') ORDER BY poi.DeliveryDate ASC LIMIT 50;
+---
+Q: What is the total sales order value by company code
+SQL: SELECT soh.CompanyCode, cc.CompanyName, COUNT(*) AS OrderCount, SUM(soh.NetValue) AS TotalOrderValue, soh.Currency FROM SalesOrderHeader soh JOIN CompanyCode cc ON soh.CompanyCode = cc.CompanyCode GROUP BY soh.CompanyCode, cc.CompanyName, soh.Currency ORDER BY TotalOrderValue DESC;
+---
+Q: Show vendor invoices that are still open
+SQL: SELECT sih.InvoiceDocumentNumber, sih.FiscalYear, vm.VendorName, sih.InvoiceDate, sih.GrossAmount, sih.Currency FROM SupplierInvoiceHeader sih JOIN VendorMaster vm ON sih.InvoicingParty = vm.VendorNumber WHERE sih.InvoiceStatus = 'Open' ORDER BY sih.InvoiceDate DESC LIMIT 50;
+---
+Q: Show customer open items / what customers owe us
+SQL: SELECT coi.CustomerNumber, cm.CustomerName, coi.DocumentNumber, coi.BaselineDate, coi.AmountLocalCurrency, coi.LocalCurrency FROM CustomerOpenItems coi JOIN CustomerMaster cm ON coi.CustomerNumber = cm.CustomerNumber WHERE coi.ClearingDate IS NULL ORDER BY coi.BaselineDate LIMIT 50;
+---
+Q: Show production orders that exceeded their scheduled finish date
+SQL: SELECT ProductionOrderNumber, Plant, MaterialNumber, OrderQuantity, ScheduledFinishDate, ActualFinishDate, OrderStatus FROM ProductionOrderHeader WHERE ActualFinishDate > ScheduledFinishDate OR (ActualFinishDate IS NULL AND ScheduledFinishDate < DATE('now') AND OrderStatus = 'REL') ORDER BY ScheduledFinishDate ASC LIMIT 50;
+---
+Q: What is the current stock level for each material across all plants
+SQL: SELECT sb.MaterialNumber, mm.MaterialDescription, sb.Plant, pl.PlantName, SUM(sb.UnrestrictedStock) AS TotalStock, sb.Unit FROM StockByStorageLocation sb JOIN MaterialMaster mm ON sb.MaterialNumber = mm.MaterialNumber JOIN Plant pl ON sb.Plant = pl.Plant GROUP BY sb.MaterialNumber, mm.MaterialDescription, sb.Plant, pl.PlantName, sb.Unit ORDER BY TotalStock DESC LIMIT 50;
+---
+Q: What is the total billed amount by customer in 2025
+SQL: SELECT bdh.Payer, cm.CustomerName, cm.Country, SUM(bdh.NetValue) AS TotalBilled, bdh.Currency FROM BillingDocumentHeader bdh JOIN CustomerMaster cm ON bdh.Payer = cm.CustomerNumber WHERE strftime('%Y', bdh.BillingDate) = '2025' GROUP BY bdh.Payer, cm.CustomerName, cm.Country, bdh.Currency ORDER BY TotalBilled DESC LIMIT 50;
+---
+Q: Show the top 10 vendors by total purchase order value
+SQL: SELECT poh.VendorNumber, vm.VendorName, vm.Country, COUNT(*) AS POCount, SUM(poi.NetValue) AS TotalPOValue, poh.Currency FROM PurchaseOrderHeader poh JOIN PurchaseOrderItem poi ON poh.PurchaseOrderNumber = poi.PurchaseOrderNumber JOIN VendorMaster vm ON poh.VendorNumber = vm.VendorNumber GROUP BY poh.VendorNumber, vm.VendorName, vm.Country, poh.Currency ORDER BY TotalPOValue DESC LIMIT 10;
+---
+Q: Show total freight cost by carrier
+SQL: SELECT sh.CarrierVendor, vm.VendorName, COUNT(*) AS ShipmentCount, SUM(sh.FreightCost) AS TotalFreightCost, sh.Currency FROM ShipmentHeader sh JOIN VendorMaster vm ON sh.CarrierVendor = vm.VendorNumber GROUP BY sh.CarrierVendor, vm.VendorName, sh.Currency ORDER BY TotalFreightCost DESC LIMIT 50;
+---
+Q: Find the top 5 plants by production output
+SQL: SELECT poh.Plant, pl.PlantName, SUM(poh.DeliveredQuantity) AS TotalOutput, COUNT(*) AS OrderCount FROM ProductionOrderHeader poh JOIN Plant pl ON poh.Plant = pl.Plant GROUP BY poh.Plant, pl.PlantName ORDER BY TotalOutput DESC LIMIT 5;
+---
+Q: Show materials with their inventory value
+SQL: SELECT mv.MaterialNumber, mm.MaterialDescription, mv.ValuationArea AS Plant, mv.TotalStock, mv.TotalValue, mv.Currency FROM MaterialValuation mv JOIN MaterialMaster mm ON mv.MaterialNumber = mm.MaterialNumber ORDER BY mv.TotalValue DESC LIMIT 50;
+---

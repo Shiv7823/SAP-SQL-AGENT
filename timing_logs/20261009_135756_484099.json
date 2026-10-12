@@ -1,0 +1,38 @@
+{
+  "question": "Show all production orders.",
+  "session_id": "20261009_135756_484099",
+  "total_pipeline_ms": 151688.61,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 5.45,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 7.74,
+      "extra": {
+        "prompt_word_count": 5483
+      }
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 151671.17,
+      "extra": {
+        "output_length_chars": 470,
+        "output_preview": "To show all production orders, you would typically need to query the production "
+      }
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 1.48,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.27,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}

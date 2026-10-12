@@ -1,0 +1,33 @@
+{
+  "question": "Find customers whose 2026 sales value increased compared with 2025 and calculate the percentage increase.",
+  "session_id": "20261009_144830_275138",
+  "total_pipeline_ms": 1140.16,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 0.74,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 1.96,
+      "extra": {}
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 1135.47,
+      "extra": {}
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.4,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.3,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}

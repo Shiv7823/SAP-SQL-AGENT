@@ -1,0 +1,33 @@
+{
+  "question": "Give me a quick view of our business.",
+  "session_id": "20261009_141817_258606",
+  "total_pipeline_ms": 716.86,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 0.19,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 0.52,
+      "extra": {}
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 716.05,
+      "extra": {}
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.03,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.0,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}

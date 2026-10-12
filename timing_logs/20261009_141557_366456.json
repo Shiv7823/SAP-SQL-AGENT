@@ -1,0 +1,33 @@
+{
+  "question": "Show all production orders",
+  "session_id": "20261009_141557_366456",
+  "total_pipeline_ms": 586.55,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 2.27,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 0.42,
+      "extra": {}
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 583.61,
+      "extra": {}
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.18,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.0,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}

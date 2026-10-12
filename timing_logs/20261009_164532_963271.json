@@ -1,0 +1,33 @@
+{
+  "question": "Where are we making the most money?",
+  "session_id": "20261009_164532_963271",
+  "total_pipeline_ms": 980.47,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 2.96,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 1.43,
+      "extra": {}
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 974.37,
+      "extra": {}
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.33,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.16,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}
