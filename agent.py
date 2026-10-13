@@ -16,6 +16,7 @@ from prompt_assembler import (
 )
 from validator import validate_sql
 from timing_logger import PipelineTimer
+from prompts.why_handler import is_why_question, convert_why_to_what
 
 load_dotenv()
 
@@ -132,9 +133,15 @@ def generate_sql(
         norm_question = normalise_question(question)
         timer.end("alias_normalise")
 
+        # Convert why questions to answerable what questions
+        timer.start("why_detection")
+        is_why = is_why_question(question)
+        sql_question = convert_why_to_what(question) if is_why else question
+        timer.end("why_detection")
+
         timer.start("prompt_assembly")
-        full_prompt = build_prompt(question, domain_key=domain)
-        short_prompt = build_prompt_short(question, domain_key=domain)
+        full_prompt = build_prompt(sql_question, domain_key=domain)
+        short_prompt = build_prompt_short(sql_question, domain_key=domain)
         timer.end("prompt_assembly")
 
         timer.start("llm_inference")
@@ -155,6 +162,8 @@ def generate_sql(
         timing_report = timer.save()
         return {
             "question": question,
+            "sql_question": sql_question,
+            "is_why_question": is_why,
             "normalised_question": norm_question,
             "sql": sql_result,
             "domain": domain,

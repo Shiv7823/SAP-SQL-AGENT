@@ -5,12 +5,12 @@ let isRunning     = false;
 
 const STATIC_DOMAINS = [
   { key: "all",        label: "All Domains",          icon: "🗄️", description: "Search full database — all 48 tables", color: "#6B6B68", table_count: 48 },
-  { key: "sales",      label: "Sales & Billing",      icon: "📈", description: "Orders, invoices, customers, revenue",   color: "#7C3AED", table_count: 9 },
+  { key: "sales",      label: "Sales & Billing",      icon: "📈", description: "Orders, invoices, customers, revenue",   color: "#7C3AED", table_count: 10 },
   { key: "logistics",  label: "Logistics & Delivery",  icon: "🚚", description: "Deliveries, shipments, freight costs",   color: "#D97706", table_count: 8 },
-  { key: "purchasing", label: "Purchasing & Vendors", icon: "🛒", description: "POs, suppliers, vendor invoices",        color: "#059669", table_count: 11 },
-  { key: "production", label: "Production & BOM",     icon: "🏭", description: "Manufacturing orders, BOM, scrap",       color: "#2563EB", table_count: 9 },
-  { key: "inventory",  label: "Inventory & Stock",    icon: "📦", description: "Stock levels, movements, valuation",     color: "#DC2626", table_count: 8 },
-  { key: "finance",    label: "Finance & Accounting", icon: "💰", description: "GL postings, receivables, payables",     color: "#0891B2", table_count: 12 }
+  { key: "purchasing", label: "Purchasing & Vendors", icon: "🛒", description: "POs, suppliers, vendor invoices",        color: "#059669", table_count: 12 },
+  { key: "production", label: "Production & BOM",     icon: "🏭", description: "Manufacturing orders, BOM, scrap",       color: "#2563EB", table_count: 10 },
+  { key: "inventory",  label: "Inventory & Stock",    icon: "📦", description: "Stock levels, movements, valuation",     color: "#DC2626", table_count: 9 },
+  { key: "finance",    label: "Finance & Accounting", icon: "💰", description: "GL postings, receivables, payables",     color: "#0891B2", table_count: 14 }
 ];
 
 let domainMeta = {};
@@ -25,18 +25,128 @@ let chatHistory = {
 // Session stats (dev only)
 let sessionStats = { queries: 0, totalMs: 0, success: 0, rows: 0 };
 
-// Countdown timer ref
-let countdownInterval = null;
+// Abort controller and timers for stop button support
+let activeAbortController = null;
+let activeTimerInterval = null;
+let activePollInterval = null;
+let activeCompareTimers = [];
+let activeContainer = null;
 
-const USER_STEPS = [
-  { key: 'alias_normalise',       label: 'Understanding your question...' },
-  { key: 'prompt_assembly',       label: 'Preparing context...' },
-  { key: 'llm_inference',         label: 'Writing SQL query...' },
-  { key: 'sql_cleaning',          label: 'Checking query...' },
-  { key: 'validate_sql',          label: 'Validating against schema...' },
-  { key: 'execute_sql',           label: 'Running query on database...' },
-  { key: 'narrate',               label: 'Preparing your answer...' },
-];
+function setButtonState(running) {
+  const sendBtn = document.getElementById('sendBtn');
+  if (!sendBtn) return;
+  if (running) {
+    sendBtn.classList.add('stop-mode');
+    sendBtn.setAttribute('title', 'Stop generation (Esc)');
+    sendBtn.setAttribute('aria-label', 'Stop generation');
+    sendBtn.disabled = false;
+    sendBtn.innerHTML = `
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+        <rect x="4" y="4" width="16" height="16" rx="2.5" ry="2.5"></rect>
+      </svg>
+    `;
+  } else {
+    sendBtn.classList.remove('stop-mode');
+    sendBtn.setAttribute('title', 'Send message (Enter)');
+    sendBtn.setAttribute('aria-label', 'Send message');
+    sendBtn.disabled = false;
+    sendBtn.innerHTML = `
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="22" y1="2" x2="11" y2="13"></line>
+        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+      </svg>
+    `;
+  }
+}
+
+function stopExecution() {
+  if (!isRunning) return;
+
+  // 1. Abort any active HTTP request
+  if (activeAbortController) {
+    try {
+      activeAbortController.abort('User stopped generation');
+    } catch (e) {}
+    activeAbortController = null;
+  }
+
+  // 2. Clear all intervals
+  if (activeTimerInterval) { clearInterval(activeTimerInterval); activeTimerInterval = null; }
+  if (activePollInterval)  { clearInterval(activePollInterval);  activePollInterval = null; }
+  activeCompareTimers.forEach(t => clearInterval(t));
+  activeCompareTimers = [];
+
+  // 3. Mark active container UI as stopped
+  if (activeContainer) {
+    // Dev pipeline UI
+    const timerEl = activeContainer.querySelector('.live-timer');
+    if (timerEl) {
+      timerEl.classList.remove('warn', 'slow');
+      timerEl.style.color = 'var(--text3)';
+    }
+    const pipeTotal = activeContainer.querySelector('#pipeTotal');
+    if (pipeTotal) {
+      pipeTotal.innerHTML = '<span style="color:#DC2626;font-weight:600">⏹️ Cancelled by user</span>';
+    }
+    const pipeThinking = activeContainer.querySelector('#pipeThinking');
+    if (pipeThinking) pipeThinking.style.display = 'none';
+
+    // Mark running step as error/stopped
+    const runningDot = activeContainer.querySelector('.pipe-dot.running');
+    if (runningDot) {
+      runningDot.className = 'pipe-dot error';
+      const stepRow = runningDot.closest('.pipe-step');
+      const name = stepRow?.querySelector('.pipe-name');
+      if (name) name.className = 'pipe-name';
+    }
+
+    // User loading UI
+    const userLoading = activeContainer.querySelector('#userLoading');
+    if (userLoading) userLoading.style.display = 'none';
+
+    const userResultArea = activeContainer.querySelector('#userResultArea');
+    if (userResultArea) {
+      userResultArea.style.display = 'block';
+      userResultArea.innerHTML = `
+        <div class="user-answer">
+          <div class="user-answer-text" style="color:var(--text3);font-style:italic;display:flex;align-items:center;gap:6px">
+            <span>⏹️</span> Query execution stopped by user.
+          </div>
+        </div>`;
+    }
+
+    // Dev result area if stopped early
+    const devResultArea = activeContainer.querySelector('#devResultArea');
+    if (devResultArea && (!devResultArea.innerHTML || devResultArea.style.display === 'none')) {
+      devResultArea.style.display = 'block';
+      devResultArea.innerHTML = `
+        <div class="status-msg status-warning" style="margin-top:10px">
+          <div class="status-icon">⏹️</div>
+          <div>Execution was cancelled by the user.</div>
+        </div>`;
+    }
+
+    // Compare mode containers
+    const cmpGroqBody = activeContainer.querySelector('[id^="gb_"]');
+    const cmpOllamaBody = activeContainer.querySelector('[id^="ob_"]');
+    if (cmpGroqBody && cmpGroqBody.querySelector('.thinking-wrap')) {
+      cmpGroqBody.innerHTML = '<div class="status-msg status-warning"><div class="status-icon">⏹️</div><div>Stopped by user.</div></div>';
+    }
+    if (cmpOllamaBody && cmpOllamaBody.querySelector('.thinking-wrap')) {
+      cmpOllamaBody.innerHTML = '<div class="status-msg status-warning"><div class="status-icon">⏹️</div><div>Stopped by user.</div></div>';
+    }
+  }
+
+  // 4. Reset state & restore Send button
+  isRunning = false;
+  setButtonState(false);
+  activeContainer = null;
+
+  const input = document.getElementById('questionInput');
+  if (input) input.focus();
+
+  scrollBottom();
+}
 
 const DEV_STEP_META = [
   { key: 'alias_normalise',       label: 'Alias normalisation',    icon: '🔤' },
@@ -276,9 +386,18 @@ function selectEngine(engine) {
 
 // ── Input ───────────────────────────────────────────────
 function handleKey(e) {
+  if (e.key === 'Escape' && isRunning) {
+    e.preventDefault();
+    stopExecution();
+    return;
+  }
   if (e.key === 'Enter' && !e.shiftKey) {
     e.preventDefault();
-    submitQuestion();
+    if (isRunning) {
+      stopExecution();
+    } else {
+      submitQuestion();
+    }
   }
 }
 
@@ -477,13 +596,21 @@ function updateQuickQueriesForDomain(domainKey) {
 async function submitQuestion() {
   const input = document.getElementById('questionInput');
   const question = input?.value?.trim();
-  if (!question || isRunning) return;
+
+  // If already running and user clicks the button (or presses Enter), STOP!
+  if (isRunning) {
+    stopExecution();
+    return;
+  }
+
+  if (!question) return;
 
   isRunning = true;
+  setButtonState(true);
+  activeAbortController = new AbortController();
+
   input.value = '';
   input.style.height = 'auto';
-  const sendBtn = document.getElementById('sendBtn');
-  if (sendBtn) sendBtn.disabled = true;
 
   // Remove empty state
   const es = document.getElementById('emptyState');
@@ -492,28 +619,41 @@ async function submitQuestion() {
   // Append user bubble once
   appendUserMsg(question);
 
-  if (currentEngine === 'compare' && currentRole === 'developer') {
-    await runCompare(question);
-  } else {
-    await runSingle(question, currentEngine === 'compare' ? 'groq' : currentEngine);
+  try {
+    if (currentEngine === 'compare' && currentRole === 'developer') {
+      await runCompare(question);
+    } else {
+      await runSingle(question, currentEngine === 'compare' ? 'groq' : currentEngine);
+    }
+  } catch (err) {
+    if (err.name !== 'AbortError' && !activeAbortController?.signal?.aborted) {
+      console.error('Submit error:', err);
+    }
+  } finally {
+    saveCurrentChat();
+    isRunning = false;
+    setButtonState(false);
+    activeAbortController = null;
+    activeContainer = null;
+    scrollBottom();
   }
-
-  saveCurrentChat();
-  isRunning = false;
-  if (sendBtn) sendBtn.disabled = false;
-  scrollBottom();
 }
 
 // ── Single run ──────────────────────────────────────────
 async function runSingle(question, engine) {
   const isDev = currentRole === 'developer';
   const container = appendAssistantShell(engine, isDev);
+  activeContainer = container;
 
   let timerInterval = null;
+  let pollInterval  = null;
   let elapsed = 0;
+  let lastSeenSteps = new Set();
+
   const timerEl = container.querySelector('.live-timer');
 
   if (isDev && timerEl) {
+    // Live timer
     timerInterval = setInterval(() => {
       elapsed += 100;
       const s = (elapsed / 1000).toFixed(1);
@@ -521,49 +661,130 @@ async function runSingle(question, engine) {
       timerEl.className = 'live-timer' +
         (elapsed > 30000 ? ' slow' : elapsed > 8000 ? ' warn' : '');
     }, 100);
-  }
+    activeTimerInterval = timerInterval;
 
-  // Animate user steps
-  let stepAnimInterval = null;
-  let stepIdx = 0;
-  if (!isDev) {
-    const stepEls = container.querySelectorAll('.user-step');
-    stepAnimInterval = setInterval(() => {
-      stepEls.forEach((el, i) => {
-        el.classList.remove('active', 'done');
-        if (i < stepIdx) el.classList.add('done');
-        if (i === stepIdx) el.classList.add('active');
-      });
-      stepIdx = Math.min(stepIdx + 1, stepEls.length - 1);
-    }, 1600);
+    // Poll for completed steps every 500ms
+    // and light up each step as it completes
+    pollInterval = setInterval(async () => {
+      try {
+        const r = await fetch('/timing/latest');
+        const timing = await r.json();
+        const steps = timing.steps || [];
+
+        steps.forEach(step => {
+          if (lastSeenSteps.has(step.step)) return;
+          lastSeenSteps.add(step.step);
+
+          // Mark previous step as done, this one as running→done
+          const el = container.querySelector(`#ps_${step.step}`);
+          if (!el) return;
+
+          // Light up this step
+          const dot = el.querySelector('.pipe-dot');
+          const name = el.querySelector('.pipe-name');
+          if (dot) dot.className = 'pipe-dot done';
+          if (name) name.className = 'pipe-name done';
+
+          const msLabel = step.duration_ms >= 1000
+            ? `${(step.duration_ms/1000).toFixed(1)}s`
+            : `${Math.round(step.duration_ms)}ms`;
+          const msEl = el.querySelector('.pipe-ms');
+          if (msEl) msEl.textContent = msLabel;
+
+          // Find the next step and set it to running
+          const allSteps = DEV_STEP_META.map(m => m.key);
+          const currentIdx = allSteps.indexOf(step.step);
+          const nextKey = allSteps[currentIdx + 1];
+          if (nextKey) {
+            const nextEl = container.querySelector(`#ps_${nextKey}`);
+            if (nextEl) {
+              const nextDot = nextEl.querySelector('.pipe-dot');
+              const nextName = nextEl.querySelector('.pipe-name');
+              if (nextDot) nextDot.className = 'pipe-dot running';
+              if (nextName) nextName.className = 'pipe-name running';
+            }
+          }
+        });
+
+        // Show currently running step
+        // (the step after the last completed one)
+        if (steps.length > 0 && steps.length < DEV_STEP_META.length) {
+          const lastDone = steps[steps.length - 1].step;
+          const allKeys = DEV_STEP_META.map(m => m.key);
+          const nextIdx = allKeys.indexOf(lastDone) + 1;
+          if (nextIdx < allKeys.length) {
+            const nextKey = allKeys[nextIdx];
+            const nextEl = container.querySelector(`#ps_${nextKey}`);
+            if (nextEl) {
+              const dot = nextEl.querySelector('.pipe-dot');
+              const name = nextEl.querySelector('.pipe-name');
+              if (dot && dot.className !== 'pipe-dot done') {
+                dot.className = 'pipe-dot running';
+                if (name) name.className = 'pipe-name running';
+              }
+            }
+          }
+        }
+
+        // Always light up first step immediately
+        if (steps.length === 0 && elapsed > 200) {
+          const firstEl = container.querySelector(
+            `#ps_${DEV_STEP_META[0].key}`
+          );
+          if (firstEl) {
+            const dot = firstEl.querySelector('.pipe-dot');
+            const name = firstEl.querySelector('.pipe-name');
+            if (dot) dot.className = 'pipe-dot running';
+            if (name) name.className = 'pipe-name running';
+          }
+        }
+
+        // Update currently running step label in header
+        const runningDot = container.querySelector('.pipe-dot.running');
+        if (runningDot) {
+          const stepRow = runningDot.closest('.pipe-step');
+          const stepName = stepRow?.querySelector('.pipe-name')?.textContent?.trim();
+          const labelEl = container.querySelector('#currentStepLabel');
+          if (labelEl && stepName) {
+            labelEl.textContent = '▶ ' + stepName;
+          }
+        }
+
+      } catch {}
+    }, 500);
+    activePollInterval = pollInterval;
   }
 
   try {
     const res = await fetch('/generate-sql', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question, engine, domain: currentDomain })
+      body: JSON.stringify({ 
+        question, engine, domain: currentDomain 
+      }),
+      signal: activeAbortController?.signal
     });
     const data = await res.json();
 
+    // Stop intervals
     if (timerInterval) clearInterval(timerInterval);
-    if (stepAnimInterval) clearInterval(stepAnimInterval);
+    if (pollInterval)  clearInterval(pollInterval);
+    activeTimerInterval = null;
+    activePollInterval  = null;
 
-    // Handle rate limit specially
     if (!res.ok) {
       const friendly = getFriendlyError(data.detail || JSON.stringify(data));
       renderError(container, friendly);
       return;
     }
 
-    // Fetch timing
+    // Final timing render
     let timing = {};
     try {
       const tr = await fetch('/timing/latest');
       timing = await tr.json();
     } catch {}
 
-    // Update dev stats
     const totalMs = data.timing_ms?.total_api_ms || 0;
     sessionStats.queries++;
     sessionStats.totalMs += totalMs;
@@ -579,7 +800,14 @@ async function runSingle(question, engine) {
 
   } catch (err) {
     if (timerInterval) clearInterval(timerInterval);
-    if (stepAnimInterval) clearInterval(stepAnimInterval);
+    if (pollInterval)  clearInterval(pollInterval);
+    activeTimerInterval = null;
+    activePollInterval  = null;
+
+    if (err.name === 'AbortError' || activeAbortController?.signal?.aborted) {
+      // User cancelled; UI state is updated by stopExecution()
+      return;
+    }
     const friendly = getFriendlyError(err.message);
     renderError(container, friendly);
   }
@@ -622,7 +850,9 @@ function appendAssistantShell(engine, isDev) {
       <div class="dev-card">
         <div class="dev-card-header">
           <div class="dev-card-title">⚙️ Execution Pipeline</div>
-          <div class="dev-card-meta" id="pipeTotal">Running...</div>
+          <div class="dev-card-meta" id="pipeTotal">
+            <span id="currentStepLabel">Starting...</span>
+          </div>
         </div>
         <div class="live-timer">0.0s</div>
         <div class="pipeline-steps" id="pipeSteps">
@@ -651,12 +881,15 @@ function appendAssistantShell(engine, isDev) {
         ${engineLabel}
       </div>
       ${domainTagHtml}
-      <div class="user-steps">
-        ${USER_STEPS.map((s, i) => `
-          <div class="user-step ${i === 0 ? 'active' : ''}" id="us_${s.key}">
-            <div class="user-step-dot"></div>
-            <span>${s.label}</span>
-          </div>`).join('')}
+      <div class="user-loading" id="userLoading">
+        <div class="user-loading-dots">
+          <div class="td"></div>
+          <div class="td"></div>
+          <div class="td"></div>
+        </div>
+        <span class="user-loading-text" id="userLoadingText">
+          Working on it...
+        </span>
       </div>
       <div id="userResultArea" style="margin-top:10px;display:none"></div>`;
   }
@@ -668,10 +901,8 @@ function appendAssistantShell(engine, isDev) {
 
 // ── Render: user result ─────────────────────────────────
 function renderUserResult(container, data) {
-  container.querySelectorAll('.user-step').forEach(el => {
-    el.classList.remove('active');
-    el.classList.add('done');
-  });
+  const loading = container.querySelector('#userLoading');
+  if (loading) loading.style.display = 'none';
 
   const area = container.querySelector('#userResultArea');
   if (!area) return;
@@ -1000,6 +1231,7 @@ async function runCompare(question) {
     </div>`;
   body.appendChild(wrap);
   scrollBottom();
+  activeContainer = wrap;
 
   // Independent live timers
   let grElapsed = 0;
@@ -1020,6 +1252,8 @@ async function runCompare(question) {
     if (el) el.textContent = (olElapsed / 1000).toFixed(1) + 's';
   }, 100);
 
+  activeCompareTimers = [grTimer, olTimer];
+
   // Independent execution
   let grResult = null;
   let olResult = null;
@@ -1038,6 +1272,7 @@ async function runCompare(question) {
     .catch(err => {
       grFinished = true;
       clearInterval(grTimer);
+      if (err.name === 'AbortError' || activeAbortController?.signal?.aborted) return;
       grResult = { success: false, error: err };
       const gb = document.getElementById(groqBodyId);
       const gt = document.getElementById(groqTimeId);
@@ -1059,6 +1294,7 @@ async function runCompare(question) {
     .catch(err => {
       olFinished = true;
       clearInterval(olTimer);
+      if (err.name === 'AbortError' || activeAbortController?.signal?.aborted) return;
       olResult = { success: false, error: err };
       const ob = document.getElementById(ollamaBodyId);
       const ot = document.getElementById(ollamaTimeId);
@@ -1067,6 +1303,7 @@ async function runCompare(question) {
     });
 
   await Promise.allSettled([runGroq, runOllama]);
+  activeCompareTimers = [];
 
   // If both succeeded, badge the winner
   if (grResult?.success && olResult?.success) {
@@ -1088,7 +1325,8 @@ async function fetchEngine(question, engine) {
   const res = await fetch('/generate-sql', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ question, engine, domain: currentDomain })
+    body: JSON.stringify({ question, engine, domain: currentDomain }),
+    signal: activeAbortController?.signal
   });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
@@ -1151,8 +1389,8 @@ function buildStepList(data, timing) {
 // ── Error rendering ─────────────────────────────────────
 function renderError(container, friendly) {
   const isDev = currentRole === 'developer';
-
-  container.querySelectorAll('.user-step').forEach(el => el.classList.remove('active'));
+  const loading = container.querySelector('#userLoading');
+  if (loading) loading.style.display = 'none';
 
   const area = container.querySelector(isDev ? '#devResultArea' : '#userResultArea');
   if (area) {

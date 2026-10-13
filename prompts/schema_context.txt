@@ -4,15 +4,15 @@
 # Data range: 2024-01-01 to 2026-09-30
 
 ━━━ DATE FILTERS (SQLite — always use strftime) ━━━
-this year      → strftime('%Y', col) = strftime('%Y', 'now')
-last month     → strftime('%Y-%m', col) = strftime('%Y-%m', date('now','-1 month'))
-this month     → strftime('%Y-%m', col) = strftime('%Y-%m', 'now')
-in 2025        → strftime('%Y', col) = '2025'
-Q1 2025        → col BETWEEN '2025-01-01' AND '2025-03-31'
-overdue        → col < DATE('now') AND status not complete
-India          → CompanyCode = '1000' OR Country = 'IN'
-USA            → CompanyCode = '2000'
-Germany        → CompanyCode = '3000'
+  • this year      → strftime('%Y', col) = strftime('%Y', 'now')
+  • last month     → strftime('%Y-%m', col) = strftime('%Y-%m', date('now','-1 month'))
+  • this month     → strftime('%Y-%m', col) = strftime('%Y-%m', 'now')
+  • in 2025        → strftime('%Y', col) = '2025'
+  • Q1 2025        → col BETWEEN '2025-01-01' AND '2025-03-31'
+  • overdue        → col < DATE('now') AND status not complete
+  • India          → CompanyCode = '1000' OR Country = 'IN'
+  • USA            → CompanyCode = '2000'
+  • Germany        → CompanyCode = '3000'
 
 ━━━ MODULE 1: ORGANIZATION ━━━
 
@@ -104,6 +104,30 @@ VendorMaster
             LanguageKey, AccountGroup, IndustryKey, CreatedDate
   USE FOR : vendor names, supplier details, carrier names
   ALIASES : vendor, supplier, seller, creditor, carrier
+
+VendorCompanyCode                                ~349 rows
+  Columns : VendorNumber, CompanyCode, ReconciliationAccount,
+            PaymentTerms, PaymentMethods, PaymentBlock,
+            AccountingClerk, CreatedDate, CreatedBy
+  JOIN    : VendorCompanyCode.VendorNumber = VendorMaster.VendorNumber
+            VendorCompanyCode.CompanyCode = CompanyCode.CompanyCode
+  USE FOR : vendor payment terms, vendor reconciliation account,
+            company code-specific vendor settings, accounting clerk
+  ALIASES : vendor company data, vendor terms, vendor payment method
+
+PaymentTerms                                     ~6 rows
+  Columns : PaymentTerms, PaymentTermsDescription,
+            DiscountDays1, DiscountPercent1,
+            DiscountDays2, DiscountPercent2, NetPaymentDays
+  USE FOR : payment terms descriptions, cash discount terms,
+            payment due days, discount conditions
+  ALIASES : terms of payment, payment condition, cash discount,
+            payment grace period, net due days
+  JOIN    : CustomerCompanyCode.PaymentTerms = PaymentTerms.PaymentTerms
+            VendorCompanyCode.PaymentTerms = PaymentTerms.PaymentTerms
+            SalesOrderHeader.PaymentTerms = PaymentTerms.PaymentTerms
+            PurchaseOrderHeader.PaymentTerms = PaymentTerms.PaymentTerms
+            SupplierInvoiceHeader.PaymentTerms = PaymentTerms.PaymentTerms
 
 SalesPriceCondition
   Columns : MaterialNumber, SalesOrganization, DistributionChannel,
@@ -267,6 +291,20 @@ BillOfMaterialItem
   JOIN    : BillOfMaterialItem.BOMNumber = BillOfMaterialHeader.BOMNumber
             BillOfMaterialItem.ComponentMaterial = MaterialMaster.MaterialNumber
 
+ProductionOrderComponent                         ~59,962 rows
+  Columns : ReservationNumber, ReservationItem,
+            ProductionOrderNumber, MaterialNumber, Plant,
+            StorageLocation, RequirementDate, RequiredQuantity,
+            WithdrawnQuantity, Unit
+  JOIN    : ProductionOrderComponent.ProductionOrderNumber = ProductionOrderHeader.ProductionOrderNumber
+            ProductionOrderComponent.MaterialNumber = MaterialMaster.MaterialNumber
+            ProductionOrderComponent.Plant = Plant.Plant
+  USE FOR : components/parts consumed or required in production orders,
+            material reservations for manufacturing, component withdrawal,
+            required quantity vs withdrawn quantity in production
+  ALIASES : production component, order component, manufacturing material,
+            production reservation, withdrawn material, consumed component
+
 ━━━ MODULE 6: PURCHASING (MM) ━━━
 
 PurchaseOrderHeader                          ~13,252 rows
@@ -370,6 +408,15 @@ MaterialDocumentItem                         ~107,405 rows
             = MaterialDocumentHeader.MaterialDocumentNumber
             MaterialDocumentItem.MaterialNumber = MaterialMaster.MaterialNumber
 
+MovementType                                     ~4 rows
+  Columns : MovementType, MovementTypeDescription, DebitCreditIndicator
+  VALUES  : 101=Goods receipt (PO/prod order), 261=Goods issue for prod order,
+            561=Initial entry of stock balances
+  JOIN    : MaterialDocumentItem.MovementType = MovementType.MovementType
+  USE FOR : movement type descriptions, transaction movement codes,
+            goods receipt vs goods issue classification
+  ALIASES : movement type, movement description, goods movement type
+
 ━━━ MODULE 8: FINANCE (FI) ━━━
 
 AccountingDocumentHeader                     ~18,306 rows
@@ -446,33 +493,42 @@ VendorClearedItems                           ~10,714 rows
             paid vendor invoice, vendor payment history
   JOIN    : VendorClearedItems.VendorNumber = VendorMaster.VendorNumber
 
-AccountingDocumentType
-  Columns : DocumentType, DocumentTypeDescription
+AccountingDocumentType                           ~9 rows
+  Columns : DocumentType, DocumentTypeDescription,
+            AllowedAccountTypes, NumberRangeStart
+  JOIN    : AccountingDocumentHeader.DocumentType = AccountingDocumentType.DocumentType
+  USE FOR : accounting document types, descriptions, posting categories
+  ALIASES : doc type, accounting doc type, document category
 
 ━━━ KEY JOIN PATHS ━━━
-Sales order + customer    → SalesOrderHeader.SoldToParty = CustomerMaster.CustomerNumber
-Sales order + items       → SalesOrderItem.SalesOrderNumber = SalesOrderHeader.SalesOrderNumber
-Sales item + material     → SalesOrderItem.MaterialNumber = MaterialMaster.MaterialNumber
-Billing + customer        → BillingDocumentHeader.Payer = CustomerMaster.CustomerNumber
-Billing + items           → BillingDocumentItem.BillingDocument = BillingDocumentHeader.BillingDocument
-Billing item + material   → BillingDocumentItem.MaterialNumber = MaterialMaster.MaterialNumber
-Delivery + customer       → DeliveryHeader.ShipToParty = CustomerMaster.CustomerNumber
-Delivery + items          → DeliveryItem.DeliveryNumber = DeliveryHeader.DeliveryNumber
-Delivery item + material  → DeliveryItem.MaterialNumber = MaterialMaster.MaterialNumber
-Delivery item + plant     → DeliveryItem.Plant = Plant.Plant
-PO + vendor               → PurchaseOrderHeader.VendorNumber = VendorMaster.VendorNumber
-PO + items                → PurchaseOrderItem.PurchaseOrderNumber = PurchaseOrderHeader.PurchaseOrderNumber
-PO item + material        → PurchaseOrderItem.MaterialNumber = MaterialMaster.MaterialNumber
-PO item + plant           → PurchaseOrderItem.Plant = Plant.Plant
-Production + plant        → ProductionOrderHeader.Plant = Plant.Plant
-Production + material     → ProductionOrderHeader.MaterialNumber = MaterialMaster.MaterialNumber
-Confirmation + production → ProductionConfirmation.ProductionOrderNumber = ProductionOrderHeader.ProductionOrderNumber
-Stock + material          → StockByStorageLocation.MaterialNumber = MaterialMaster.MaterialNumber
-Stock + plant             → StockByStorageLocation.Plant = Plant.Plant
-Valuation + material      → MaterialValuation.MaterialNumber = MaterialMaster.MaterialNumber
-Valuation + plant         → MaterialValuation.ValuationArea = Plant.Plant
-Shipment + carrier        → ShipmentHeader.CarrierVendor = VendorMaster.VendorNumber
-Supplier invoice + vendor → SupplierInvoiceHeader.InvoicingParty = VendorMaster.VendorNumber
-AR open items + customer  → CustomerOpenItems.CustomerNumber = CustomerMaster.CustomerNumber
-AP open items + vendor    → VendorOpenItems.VendorNumber = VendorMaster.VendorNumber
-GL line + header          → AccountingDocumentLineItem.DocumentNumber = AccountingDocumentHeader.DocumentNumber
+  • Sales order + customer    → SalesOrderHeader.SoldToParty = CustomerMaster.CustomerNumber
+  • Sales order + items       → SalesOrderItem.SalesOrderNumber = SalesOrderHeader.SalesOrderNumber
+  • Sales item + material     → SalesOrderItem.MaterialNumber = MaterialMaster.MaterialNumber
+  • Billing + customer        → BillingDocumentHeader.Payer = CustomerMaster.CustomerNumber
+  • Billing + items           → BillingDocumentItem.BillingDocument = BillingDocumentHeader.BillingDocument
+  • Billing item + material   → BillingDocumentItem.MaterialNumber = MaterialMaster.MaterialNumber
+  • Delivery + customer       → DeliveryHeader.ShipToParty = CustomerMaster.CustomerNumber
+  • Delivery + items          → DeliveryItem.DeliveryNumber = DeliveryHeader.DeliveryNumber
+  • Delivery item + material  → DeliveryItem.MaterialNumber = MaterialMaster.MaterialNumber
+  • Delivery item + plant     → DeliveryItem.Plant = Plant.Plant
+  • PO + vendor               → PurchaseOrderHeader.VendorNumber = VendorMaster.VendorNumber
+  • PO + items                → PurchaseOrderItem.PurchaseOrderNumber = PurchaseOrderHeader.PurchaseOrderNumber
+  • PO item + material        → PurchaseOrderItem.MaterialNumber = MaterialMaster.MaterialNumber
+  • PO item + plant           → PurchaseOrderItem.Plant = Plant.Plant
+  • Production + plant        → ProductionOrderHeader.Plant = Plant.Plant
+  • Production + material     → ProductionOrderHeader.MaterialNumber = MaterialMaster.MaterialNumber
+  • Confirmation + production → ProductionConfirmation.ProductionOrderNumber = ProductionOrderHeader.ProductionOrderNumber
+  • Production component + order → ProductionOrderComponent.ProductionOrderNumber = ProductionOrderHeader.ProductionOrderNumber
+  • Production component + material → ProductionOrderComponent.MaterialNumber = MaterialMaster.MaterialNumber
+  • Stock + material          → StockByStorageLocation.MaterialNumber = MaterialMaster.MaterialNumber
+  • Stock + plant             → StockByStorageLocation.Plant = Plant.Plant
+  • Movement type + material doc item → MaterialDocumentItem.MovementType = MovementType.MovementType
+  • Valuation + material      → MaterialValuation.MaterialNumber = MaterialMaster.MaterialNumber
+  • Valuation + plant         → MaterialValuation.ValuationArea = Plant.Plant
+  • Shipment + carrier        → ShipmentHeader.CarrierVendor = VendorMaster.VendorNumber
+  • Supplier invoice + vendor → SupplierInvoiceHeader.InvoicingParty = VendorMaster.VendorNumber
+  • AR open items + customer  → CustomerOpenItems.CustomerNumber = CustomerMaster.CustomerNumber
+  • AP open items + vendor    → VendorOpenItems.VendorNumber = VendorMaster.VendorNumber
+  • Vendor company code + vendor → VendorCompanyCode.VendorNumber = VendorMaster.VendorNumber
+  • Payment terms + customer / vendor → CustomerCompanyCode.PaymentTerms = PaymentTerms.PaymentTerms / VendorCompanyCode.PaymentTerms = PaymentTerms.PaymentTerms
+  • GL line + header          → AccountingDocumentLineItem.DocumentNumber = AccountingDocumentHeader.DocumentNumber

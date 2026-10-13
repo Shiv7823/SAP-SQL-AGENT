@@ -14,6 +14,8 @@ MaterialValuation: MaterialNumber, ValuationArea, StandardPrice, MovingAveragePr
 CustomerMaster: CustomerNumber, CustomerName, City, Country, IndustryKey
 CustomerCompanyCode: CustomerNumber, CompanyCode, PaymentTerms, CreditLimit
 VendorMaster: VendorNumber, VendorName, City, Country, IndustryKey
+VendorCompanyCode: VendorNumber, CompanyCode, ReconciliationAccount, PaymentTerms, PaymentMethods, PaymentBlock, AccountingClerk
+PaymentTerms: PaymentTerms, PaymentTermsDescription, DiscountDays1, DiscountPercent1, DiscountDays2, DiscountPercent2, NetPaymentDays
 SalesPriceCondition: MaterialNumber, SalesOrganization, DistributionChannel, Amount, Currency, ValidFrom, ValidTo
 
 SalesOrderHeader: SalesOrderNumber, SalesDocumentType, SalesOrganization, DistributionChannel, SoldToParty, CompanyCode, OrderDate, NetValue, Currency, OverallStatus(A=open/B=partial/C=complete)
@@ -31,6 +33,7 @@ ProductionOrderOperation: ProductionOrderNumber, OperationNumber, WorkCenterId, 
 ProductionConfirmation: ConfirmationNumber, ProductionOrderNumber, OperationNumber, WorkCenterId, PostingDate, YieldQuantity, ScrapQuantity, ActualLaborHours
 BillOfMaterialHeader: BOMNumber, MaterialNumber, Plant, BOMStatus
 BillOfMaterialItem: BOMNumber, ItemNumber, ComponentMaterial, ComponentQuantity, ComponentUnit
+ProductionOrderComponent: ReservationNumber, ReservationItem, ProductionOrderNumber, MaterialNumber, Plant, StorageLocation, RequirementDate, RequiredQuantity, WithdrawnQuantity, Unit
 
 PurchaseOrderHeader: PurchaseOrderNumber, CompanyCode, PurchasingOrganization, VendorNumber, PurchaseOrderDate, Currency
 PurchaseOrderItem: PurchaseOrderNumber, ItemNumber, MaterialNumber, Plant, OrderQuantity, OrderUnit, NetPrice, NetValue, DeliveryDate, DeliveryCompleted(X=done/NULL=incomplete)
@@ -41,8 +44,10 @@ SupplierInvoiceItem: InvoiceDocumentNumber, FiscalYear, ItemNumber, PurchaseOrde
 StockByStorageLocation: MaterialNumber, Plant, StorageLocation, UnrestrictedStock, Unit
 MaterialDocumentHeader: MaterialDocumentNumber, MaterialDocumentYear, PostingDate
 MaterialDocumentItem: MaterialDocumentNumber, MaterialDocumentYear, ItemNumber, MaterialNumber, Plant, MovementType(101=GR/261=prod issue/601=delivery issue), Quantity, Unit
+MovementType: MovementType, MovementTypeDescription, DebitCreditIndicator
 
 AccountingDocumentHeader: DocumentNumber, CompanyCode, FiscalYear, FiscalPeriod, DocumentType, PostingDate, Currency
+AccountingDocumentType: DocumentType, DocumentTypeDescription, AllowedAccountTypes, NumberRangeStart
 AccountingDocumentLineItem: DocumentNumber, FiscalYear, CompanyCode, LineItem, GLAccount, CostCenter, ProfitCenter, AmountLocalCurrency, LocalCurrency, ClearingDate
 CustomerOpenItems: CustomerNumber, CompanyCode, DocumentNumber, BaselineDate, AmountLocalCurrency, LocalCurrency, ClearingDate(NULL=open)
 CustomerClearedItems: CustomerNumber, CompanyCode, DocumentNumber, PostingDate, ClearingDate, AmountLocalCurrency, LocalCurrency
@@ -72,6 +77,13 @@ SupplierInvoiceHeader.InvoicingParty = VendorMaster.VendorNumber
 CustomerOpenItems.CustomerNumber = CustomerMaster.CustomerNumber
 VendorOpenItems.VendorNumber = VendorMaster.VendorNumber
 AccountingDocumentLineItem.DocumentNumber = AccountingDocumentHeader.DocumentNumber
+ProductionOrderComponent.ProductionOrderNumber = ProductionOrderHeader.ProductionOrderNumber
+ProductionOrderComponent.MaterialNumber = MaterialMaster.MaterialNumber
+VendorCompanyCode.VendorNumber = VendorMaster.VendorNumber
+MaterialDocumentItem.MovementType = MovementType.MovementType
+CustomerCompanyCode.PaymentTerms = PaymentTerms.PaymentTerms
+VendorCompanyCode.PaymentTerms = PaymentTerms.PaymentTerms
+AccountingDocumentHeader.DocumentType = AccountingDocumentType.DocumentType
 
 OVERDUE RULES:
 Overdue PO: PurchaseOrderItem.DeliveryDate < DATE('now') AND DeliveryCompleted IS NULL

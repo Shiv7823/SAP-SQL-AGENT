@@ -30,6 +30,7 @@ DOMAINS = {
             "SalesOrganization",
             "SalesPriceCondition",
             "CompanyCode",
+            "PaymentTerms",
         ]
     },
     "logistics": {
@@ -65,6 +66,7 @@ DOMAINS = {
             "Plant",
             "PurchasingOrganization",
             "CompanyCode",
+            "PaymentTerms",
         ]
     },
     "production": {
@@ -76,6 +78,7 @@ DOMAINS = {
             "ProductionOrderHeader",
             "ProductionOrderOperation",
             "ProductionConfirmation",
+            "ProductionOrderComponent",
             "BillOfMaterialHeader",
             "BillOfMaterialItem",
             "MaterialMaster",
@@ -93,6 +96,7 @@ DOMAINS = {
             "StockByStorageLocation",
             "MaterialDocumentHeader",
             "MaterialDocumentItem",
+            "MovementType",
             "MaterialMaster",
             "MaterialPlantData",
             "MaterialValuation",
@@ -108,6 +112,7 @@ DOMAINS = {
         "tables": [
             "AccountingDocumentHeader",
             "AccountingDocumentLineItem",
+            "AccountingDocumentType",
             "CustomerOpenItems",
             "CustomerClearedItems",
             "VendorOpenItems",
@@ -118,6 +123,7 @@ DOMAINS = {
             "CompanyCode",
             "CostCenter",
             "ProfitCenter",
+            "PaymentTerms",
         ]
     },
 }

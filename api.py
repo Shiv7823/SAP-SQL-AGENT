@@ -28,12 +28,32 @@ from validator import validate_sql
 from executor import execute_sql
 from narrator import narrate
 
+from contextlib import asynccontextmanager
+
 load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent
 FRONTEND_DIR = BASE_DIR / "frontend"
 
-app = FastAPI(title="SAP Text-to-SQL Agent API")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Startup
+    from utils.schema_validator import (
+        get_validation_report, HALLUCINATION_RISK_TABLES
+    )
+    report = get_validation_report()
+    if report.get("hallucination_risk"):
+        print(f"\n{'='*50}")
+        print("⚠️  SCHEMA MISMATCH DETECTED")
+        print(f"These tables are in schema but NOT in DB:")
+        for t in report["hallucination_risk"]:
+            print(f"  ✗ {t}")
+        print("They have been excluded from LLM prompts.")
+        print(f"{'='*50}\n")
+    yield  # Server runs
+    # Shutdown (nothing needed)
+
+app = FastAPI(title="SAP SQL Agent API", lifespan=lifespan)
 
 # Enable CORS for React dev server and all origins
 app.add_middleware(
@@ -70,6 +90,8 @@ class SQLResponse(BaseModel):
     timing_ms: Optional[dict] = None
     domain: Optional[str] = "all"
     domain_label: Optional[str] = "All Domains"
+    is_why_question: Optional[bool] = False
+    sql_question: Optional[str] = ""
 
 class ExecuteRequest(BaseModel):
     question: str
@@ -113,6 +135,13 @@ def health():
 def get_domains():
     from prompts.domains import get_domain_list
     return {"domains": get_domain_list()}
+
+
+@app.get("/schema/validation")
+@app.get("/api/schema/validation")
+def schema_validation():
+    from utils.schema_validator import get_validation_report
+    return get_validation_report()
 
 
 @app.post("/generate-sql", response_model=SQLResponse)
@@ -200,7 +229,9 @@ def handle_generate_sql(request: QuestionRequest):
                 "total_api_ms": round(total_ms, 2)
             },
             domain=request.domain or "all",
-            domain_label=get_domain_label(request.domain or "all")
+            domain_label=get_domain_label(request.domain or "all"),
+            is_why_question=agent_result.get("is_why_question", False),
+            sql_question=agent_result.get("sql_question", request.question)
         )
 
     except Exception as e:
@@ -370,38 +401,38 @@ def timing_latest():
             return {}
 
 
-# Mount static assets for React frontend
-REACT_BUILD = os.path.join(os.path.dirname(__file__), "frontend_react")
+# Mount static assets for web frontend
+FRONTEND_DIR = os.path.join(os.path.dirname(__file__), "frontend")
 
-# Serve React app's static assets
-if os.path.exists(os.path.join(REACT_BUILD, "assets")):
-    app.mount("/assets", StaticFiles(directory=os.path.join(REACT_BUILD, "assets")), name="assets")
-if os.path.exists(os.path.join(REACT_BUILD, "static")):
-    app.mount("/static", StaticFiles(directory=os.path.join(REACT_BUILD, "static")), name="static_app")
+# Serve frontend static assets (CSS, JS)
+if os.path.exists(os.path.join(FRONTEND_DIR, "static")):
+    app.mount("/static", StaticFiles(directory=os.path.join(FRONTEND_DIR, "static")), name="static_app")
+elif os.path.exists(FRONTEND_DIR):
+    app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static_app")
 
-# Root endpoint: serve React index.html
+# Root endpoint: serve frontend index.html
 @app.get("/")
 def serve_root():
-    index_file = os.path.join(REACT_BUILD, "index.html")
+    index_file = os.path.join(FRONTEND_DIR, "index.html")
     if os.path.exists(index_file):
         return FileResponse(index_file)
-    return {"error": "React build not found. Run build_frontend.bat to generate frontend_react/"}
+    return {"error": "Frontend not found in frontend/ directory."}
 
-# Catch-all: serve static file if it exists, otherwise serve React index.html for any non-API route
+# Catch-all: serve static file if it exists, otherwise serve index.html for any non-API route
 @app.get("/{full_path:path}")
-async def serve_react(full_path: str):
+async def serve_frontend(full_path: str):
     # Don't intercept API routes
-    api_routes = ["answer", "generate-sql", "execute", "health", "docs", "openapi.json", "timing", "query", "domains", "api"]
+    api_routes = ["answer", "generate-sql", "execute", "health", "docs", "openapi.json", "timing", "query", "domains", "api", "schema"]
     if full_path.split("/")[0] in api_routes:
         from fastapi import HTTPException
         raise HTTPException(status_code=404)
-    file_path = os.path.join(REACT_BUILD, full_path)
+    file_path = os.path.join(FRONTEND_DIR, full_path)
     if os.path.isfile(file_path):
         return FileResponse(file_path)
-    index_file = os.path.join(REACT_BUILD, "index.html")
+    index_file = os.path.join(FRONTEND_DIR, "index.html")
     if os.path.exists(index_file):
         return FileResponse(index_file)
-    return {"error": "React build not found. Run build_frontend.bat to generate frontend_react/"}
+    return {"error": "Frontend not found in frontend/ directory."}
 
 
 if __name__ == "__main__":

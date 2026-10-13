@@ -585,47 +585,25 @@ body {
 
 .assistant-label-dot.ollama { background: var(--ollama); }
 
-/* ── USER VIEW: step progress ── */
-.user-steps {
-  background: var(--white);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 16px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  max-width: 480px;
-  box-shadow: var(--shadow);
-}
-
-.user-step {
+/* ── USER VIEW: loading indicator ── */
+.user-loading {
   display: flex;
   align-items: center;
-  gap: 12px;
-  font-size: 14px;
-  color: var(--text2);
-  opacity: 0.4;
-  transition: opacity 0.3s;
+  gap: 10px;
+  padding: 14px 0;
+  color: var(--text3);
+  font-size: 13px;
 }
 
-.user-step.active { opacity: 1; color: var(--text); }
-.user-step.done   { opacity: 0.7; }
-
-.user-step-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--border-dark);
-  flex-shrink: 0;
-  transition: background 0.2s;
+.user-loading-dots {
+  display: flex;
+  gap: 3px;
 }
 
-.user-step.active .user-step-dot {
-  background: var(--groq);
-  animation: dotPulse 1s infinite;
+.user-loading-text {
+  color: var(--text3);
+  font-size: 13px;
 }
-
-.user-step.done .user-step-dot { background: var(--success); }
 
 @keyframes dotPulse {
   0%,100% { opacity: 1; }
@@ -744,7 +722,11 @@ body {
   background: var(--border-dark);
 }
 
-.pipe-dot.running { background: var(--info); animation: dotPulse 1s infinite; }
+.pipe-dot.running {
+  background: var(--info);
+  animation: dotPulse 0.8s infinite;
+  box-shadow: 0 0 0 3px rgba(37,99,235,0.15);
+}
 .pipe-dot.done    { background: var(--success); }
 .pipe-dot.error   { background: var(--error); }
 
@@ -756,8 +738,16 @@ body {
   color: var(--text2);
 }
 
-.pipe-name.running { color: var(--text); font-weight: 500; }
+.pipe-name.running {
+  color: var(--text);
+  font-weight: 600;
+}
 .pipe-name.done    { color: var(--text2); }
+
+.pipe-step:has(.pipe-dot.running) {
+  background: var(--info-bg);
+  border-radius: var(--radius-xs);
+}
 
 .bottleneck-badge {
   font-size: 10px;
@@ -1147,12 +1137,42 @@ body {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  transition: background 0.12s, transform 0.1s;
+  transition: background 0.12s, transform 0.1s, border-radius 0.15s;
 }
 
 .send-button:hover  { background: var(--accent-hover, #2D2D2A); }
 .send-button:active { transform: scale(0.94); }
 .send-button:disabled { background: var(--border-dark); cursor: not-allowed; }
+
+/* ── Stop Button Mode (ChatGPT / Claude style) ── */
+.send-button.stop-mode {
+  background: #0F172A;
+  color: #FFFFFF;
+  border-radius: 50%;
+  cursor: pointer;
+  animation: stopPulse 1.8s infinite;
+  box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.15);
+}
+
+.send-button.stop-mode:hover {
+  background: #DC2626 !important;
+  color: #FFFFFF !important;
+  transform: scale(1.08);
+  box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.25);
+}
+
+.send-button.stop-mode:active {
+  transform: scale(0.92);
+}
+
+.send-button.stop-mode svg {
+  display: block;
+}
+
+@keyframes stopPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.4); }
+  50% { box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.15); }
+}
 
 .input-hint {
   font-size: 11px;

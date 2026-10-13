@@ -28,6 +28,10 @@ GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
 GROQ_MODEL   = os.getenv("GROQ_MODEL", "qwen/qwen3.8-27b")
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://10.1.200.25:11434")
 OLLAMA_MODEL    = os.getenv("OLLAMA_MODEL", "qwen2.5-coder:7b")
+from prompts.why_handler import (
+    is_why_question,
+    build_why_analysis_prompt
+)
 
 
 def call_llm(prompt) -> str:
@@ -120,6 +124,30 @@ def narrate(question: str, rows: list, columns: list = None, sql: str = "") -> d
             "success": True,
             "answer": "No data was found for this query. The database may not contain records matching your criteria."
         })
+
+    # For "why" questions, use analytical reasoning instead of simple narration
+    if is_why_question(question) and rows:
+        why_prompt = build_why_analysis_prompt(
+            original_question=question,
+            sql=sql,
+            rows=rows,
+            columns=columns or (list(rows[0].keys()) if rows and isinstance(rows[0], dict) else [])
+        )
+        try:
+            t_llm_start = time.perf_counter()
+            analysis_text = call_llm(why_prompt)
+            t_llm_end = time.perf_counter()
+            narrator_ms = (time.perf_counter() - t_start) * 1000
+            llm_ms = (t_llm_end - t_llm_start) * 1000
+            print(f"[TIMER] ■ narrator why-analysis LLM: {llm_ms:.0f}ms")
+            print(f"[TIMER] ■ narrator total: {narrator_ms:.0f}ms")
+            return NarratorResponse({
+                "success": True,
+                "answer": analysis_text
+            })
+        except Exception as e:
+            print(f"[NARRATOR] Why analysis error: {e} — falling back to standard narration")
+            pass  # Fall through to normal narration
 
     try:
         system_prompt = load_narrator_prompt()

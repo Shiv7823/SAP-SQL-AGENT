@@ -1,0 +1,38 @@
+{
+  "question": "Monthly sales trend this year",
+  "session_id": "20261013_102741_407197",
+  "total_pipeline_ms": 233456.86,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 0.36,
+      "extra": {}
+    },
+    {
+      "step": "why_detection",
+      "duration_ms": 0.26,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 1.46,
+      "extra": {}
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 233449.46,
+      "extra": {}
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 1.38,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.4,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}
