@@ -1,0 +1,38 @@
+{
+  "question": "you bitch",
+  "session_id": "20261014_165907_434615",
+  "total_pipeline_ms": 388.32,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 0.42,
+      "extra": {}
+    },
+    {
+      "step": "why_detection",
+      "duration_ms": 0.19,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 2.28,
+      "extra": {}
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 382.09,
+      "extra": {}
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.3,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.32,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}

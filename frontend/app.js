@@ -31,6 +31,7 @@ let activeTimerInterval = null;
 let activePollInterval = null;
 let activeCompareTimers = [];
 let activeContainer = null;
+let countdownInterval = null;
 
 function setButtonState(running) {
   const sendBtn = document.getElementById('sendBtn');
@@ -223,7 +224,29 @@ function switchRole() {
 }
 
 function logout() {
-  if (countdownInterval) clearInterval(countdownInterval);
+  if (typeof countdownInterval !== 'undefined' && countdownInterval) {
+    clearInterval(countdownInterval);
+    countdownInterval = null;
+  }
+
+  // Cancel any in-flight requests and clear active timers
+  if (activeAbortController) {
+    try { activeAbortController.abort(); } catch (e) {}
+    activeAbortController = null;
+  }
+  if (activeTimerInterval) {
+    clearInterval(activeTimerInterval);
+    activeTimerInterval = null;
+  }
+  if (activePollInterval) {
+    clearInterval(activePollInterval);
+    activePollInterval = null;
+  }
+  if (activeCompareTimers && activeCompareTimers.length) {
+    activeCompareTimers.forEach(t => clearInterval(t));
+    activeCompareTimers = [];
+  }
+  setButtonState(false);
 
   try {
     sessionStorage.removeItem('sapRole');
@@ -1540,6 +1563,17 @@ function scrollBottom() {
   if (body) {
     requestAnimationFrame(() => { body.scrollTop = body.scrollHeight; });
   }
+}
+
+function clearChat() {
+  if (currentRole) {
+    chatHistory[currentRole] = '';
+    try {
+      sessionStorage.removeItem('sap_chat_' + currentRole);
+    } catch (e) {}
+  }
+  const chatBody = document.getElementById('chatBody');
+  if (chatBody) chatBody.innerHTML = '';
 }
 
 // Explicit window bindings

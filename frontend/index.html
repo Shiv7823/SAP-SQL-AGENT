@@ -53,15 +53,19 @@ function logout() {
   } catch (e) {}
 
   if (typeof handleLogout === 'function') {
-    handleLogout();
-  } else {
-    const screen = document.getElementById('roleScreen');
-    const app = document.getElementById('appRoot');
-    if (screen) screen.style.display = 'flex';
-    if (app) app.style.display = 'none';
-    const chat = document.getElementById('chatBody');
-    if (chat) chat.innerHTML = '';
+    try {
+      handleLogout();
+    } catch (e) {
+      console.error('Error in handleLogout:', e);
+    }
   }
+
+  const screen = document.getElementById('roleScreen');
+  const app = document.getElementById('appRoot');
+  if (screen) screen.style.display = 'flex';
+  if (app) app.style.display = 'none';
+  const chat = document.getElementById('chatBody');
+  if (chat) chat.innerHTML = '';
 }
 
 window.setRole = setRole;
@@ -272,6 +276,6 @@ window.logout = logout;
 
 </div>
 
-<script src="/static/app.js?v=20261013a"></script>
+<script src="/static/app.js?v=20261014b"></script>
 </body>
 </html>

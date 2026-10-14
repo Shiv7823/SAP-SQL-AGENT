@@ -1,0 +1,38 @@
+{
+  "question": "why the product has generated most revenue",
+  "session_id": "20261014_165702_988304",
+  "total_pipeline_ms": 871.81,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 0.31,
+      "extra": {}
+    },
+    {
+      "step": "why_detection",
+      "duration_ms": 0.2,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 2.46,
+      "extra": {}
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 867.53,
+      "extra": {}
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.26,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.11,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}

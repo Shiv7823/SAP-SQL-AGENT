@@ -1,0 +1,38 @@
+{
+  "question": "why india is top revenu generating country",
+  "session_id": "20261014_170124_668907",
+  "total_pipeline_ms": 662.11,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 0.47,
+      "extra": {}
+    },
+    {
+      "step": "why_detection",
+      "duration_ms": 1.05,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 4.03,
+      "extra": {}
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 651.17,
+      "extra": {}
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.28,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.13,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}

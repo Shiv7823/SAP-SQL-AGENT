@@ -1,0 +1,38 @@
+{
+  "question": "give me top country who has generated most revenue for us",
+  "session_id": "20261014_170101_758864",
+  "total_pipeline_ms": 547.37,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 1.53,
+      "extra": {}
+    },
+    {
+      "step": "why_detection",
+      "duration_ms": 0.31,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 1.63,
+      "extra": {}
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 541.75,
+      "extra": {}
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.13,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.17,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}
