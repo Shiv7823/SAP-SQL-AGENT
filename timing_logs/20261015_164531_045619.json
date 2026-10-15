@@ -1,0 +1,38 @@
+{
+  "question": "who owes us money",
+  "session_id": "20261015_164531_045619",
+  "total_pipeline_ms": 625.02,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 0.8,
+      "extra": {}
+    },
+    {
+      "step": "why_detection",
+      "duration_ms": 0.27,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 0.96,
+      "extra": {}
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 621.23,
+      "extra": {}
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.18,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.32,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}

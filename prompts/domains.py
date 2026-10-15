@@ -10,14 +10,14 @@ PROMPTS_DIR = Path(__file__).parent
 DOMAINS = {
     "all": {
         "label": "All Domains",
-        "icon": "🗄️",
+        "icon": "",
         "description": "Full database — all 48 tables",
         "color": "#6B6B68",
         "tables": None  # None = use full schema
     },
     "sales": {
         "label": "Sales & Billing",
-        "icon": "📈",
+        "icon": "",
         "description": "Orders, invoices, customers, revenue",
         "color": "#7C3AED",
         "tables": [
@@ -35,7 +35,7 @@ DOMAINS = {
     },
     "logistics": {
         "label": "Logistics & Delivery",
-        "icon": "🚚",
+        "icon": "",
         "description": "Deliveries, shipments, freight costs",
         "color": "#D97706",
         "tables": [
@@ -51,7 +51,7 @@ DOMAINS = {
     },
     "purchasing": {
         "label": "Purchasing & Vendors",
-        "icon": "🛒",
+        "icon": "",
         "description": "Purchase orders, vendors, supplier invoices",
         "color": "#059669",
         "tables": [
@@ -71,7 +71,7 @@ DOMAINS = {
     },
     "production": {
         "label": "Production & BOM",
-        "icon": "🏭",
+        "icon": "",
         "description": "Manufacturing orders, output, scrap, operations",
         "color": "#2563EB",
         "tables": [
@@ -89,7 +89,7 @@ DOMAINS = {
     },
     "inventory": {
         "label": "Inventory & Stock",
-        "icon": "📦",
+        "icon": "",
         "description": "Stock levels, movements, material valuation",
         "color": "#DC2626",
         "tables": [
@@ -106,7 +106,7 @@ DOMAINS = {
     },
     "finance": {
         "label": "Finance & Accounting",
-        "icon": "💰",
+        "icon": "",
         "description": "GL postings, receivables, payables, open items",
         "color": "#0891B2",
         "tables": [

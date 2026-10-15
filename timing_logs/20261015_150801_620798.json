@@ -1,0 +1,38 @@
+{
+  "question": "Show total freight cost by carrier vendor",
+  "session_id": "20261015_150801_620798",
+  "total_pipeline_ms": 618.61,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 0.45,
+      "extra": {}
+    },
+    {
+      "step": "why_detection",
+      "duration_ms": 0.15,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 1.19,
+      "extra": {}
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 607.72,
+      "extra": {}
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.37,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.15,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}

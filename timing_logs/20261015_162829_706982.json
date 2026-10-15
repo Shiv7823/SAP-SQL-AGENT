@@ -1,0 +1,38 @@
+{
+  "question": "Compare sales 2025 vs 2026",
+  "session_id": "20261015_162829_706982",
+  "total_pipeline_ms": 584.9,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 0.41,
+      "extra": {}
+    },
+    {
+      "step": "why_detection",
+      "duration_ms": 0.03,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 0.8,
+      "extra": {}
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 583.56,
+      "extra": {}
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.03,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.0,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}

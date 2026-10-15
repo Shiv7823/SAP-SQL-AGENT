@@ -1,0 +1,38 @@
+{
+  "question": "show all plants and their cities",
+  "session_id": "20261015_145411_144508",
+  "total_pipeline_ms": 905.27,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 2.75,
+      "extra": {}
+    },
+    {
+      "step": "why_detection",
+      "duration_ms": 0.93,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 3.89,
+      "extra": {}
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 894.41,
+      "extra": {}
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.41,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.35,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}

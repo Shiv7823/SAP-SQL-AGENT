@@ -1,0 +1,38 @@
+{
+  "question": "What is the total sales revenue by company code?",
+  "session_id": "20261015_150701_592533",
+  "total_pipeline_ms": 714.61,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 2.82,
+      "extra": {}
+    },
+    {
+      "step": "why_detection",
+      "duration_ms": 0.65,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 3.83,
+      "extra": {}
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 705.76,
+      "extra": {}
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.32,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.18,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}

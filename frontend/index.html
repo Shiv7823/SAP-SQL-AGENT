@@ -7,6 +7,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="/static/style.css?v=20261013a"/>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script>
 // Inline role handler so role selection works instantly with zero dependency on cache
 function setRole(role) {
@@ -26,8 +28,6 @@ function setRole(role) {
     const isDev = role === 'developer';
     const nameEl = document.getElementById('userRoleName');
     if (nameEl) nameEl.textContent = isDev ? 'Developer' : 'Business User';
-    const avatarEl = document.getElementById('userRoleAvatar');
-    if (avatarEl) avatarEl.textContent = isDev ? '⚙️' : '👤';
     const engUser = document.getElementById('engineToggleUser');
     if (engUser) engUser.style.display = isDev ? 'none' : 'flex';
     const engDev = document.getElementById('engineCardsDev');
@@ -68,11 +68,30 @@ function logout() {
   if (chat) chat.innerHTML = '';
 }
 
+function toggleSidebar() {
+  const app = document.getElementById('appRoot');
+  if (!app) return;
+  const isCollapsed = app.classList.toggle('sidebar-collapsed');
+  try {
+    localStorage.setItem('sap_sidebar_collapsed', isCollapsed ? '1' : '0');
+  } catch (e) {}
+
+  setTimeout(function() {
+    window.dispatchEvent(new Event('resize'));
+    document.querySelectorAll('.js-plotly-plot').forEach(function(p) {
+      if (window.Plotly && window.Plotly.Plots) {
+        window.Plotly.Plots.resize(p);
+      }
+    });
+  }, 150);
+}
+
 window.setRole = setRole;
 window.switchRole = switchRole;
 window.logout = logout;
+window.toggleSidebar = toggleSidebar;
 
-// Restore saved role on load if any
+// Restore saved role and sidebar state on load
 (function() {
   try {
     const saved = sessionStorage.getItem('sapRole');
@@ -82,6 +101,11 @@ window.logout = logout;
       } else {
         setRole(saved);
       }
+    }
+    const collapsed = localStorage.getItem('sap_sidebar_collapsed');
+    if (collapsed === '1') {
+      const app = document.getElementById('appRoot');
+      if (app) app.classList.add('sidebar-collapsed');
     }
   } catch (e) {}
 })();
@@ -100,13 +124,23 @@ window.logout = logout;
     <p class="role-sub">Choose your role to get the right experience.</p>
     <div class="role-cards">
       <div class="role-card" id="roleCardUser" onclick="setRole('user')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' ')setRole('user')">
-        <div class="role-card-icon">👤</div>
+        <div class="role-card-icon">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+            <circle cx="12" cy="7" r="4"/>
+          </svg>
+        </div>
         <div class="role-card-title">Business User</div>
         <div class="role-card-desc">Ask questions in plain English and get clear answers. No technical details.</div>
         <div class="role-card-cta">Continue as User →</div>
       </div>
       <div class="role-card role-card-dev" id="roleCardDev" onclick="setRole('developer')" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' ')setRole('developer')">
-        <div class="role-card-icon">⚙️</div>
+        <div class="role-card-icon">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="16 18 22 12 16 6"/>
+            <polyline points="8 6 2 12 8 18"/>
+          </svg>
+        </div>
         <div class="role-card-title">Developer</div>
         <div class="role-card-desc">Full pipeline visibility — timing, SQL, raw data, telemetry, and debug logs.</div>
         <div class="role-card-cta">Continue as Developer →</div>
@@ -124,6 +158,12 @@ window.logout = logout;
       <div class="app-logo">
         <img src="/company-logo.png" alt="Automatic Infotech" class="company-logo-sidebar"/>
       </div>
+      <button class="sidebar-close-btn" onclick="toggleSidebar()" title="Hide Sidebar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
     </div>
 
     <!-- Engine selector (Clean Dropdown) -->
@@ -131,9 +171,9 @@ window.logout = logout;
       <div class="sidebar-label">Engine</div>
       <div class="engine-dropdown-wrap">
         <select id="engineSelect" class="engine-select-dropdown" onchange="selectEngine(this.value)">
-          <option value="groq" selected>☁️ Groq Cloud (Fast · ~1–2s)</option>
-          <option value="ollama">🖥️ Local Ollama (Private VM)</option>
-          <option value="compare" id="engineOptCompare">⚖️ Compare Both (Side-by-side)</option>
+          <option value="groq" selected>Groq Cloud (Fast · ~1–2s)</option>
+          <option value="ollama">Local Ollama (Private VM)</option>
+          <option value="compare" id="engineOptCompare">Compare Both (Side-by-side)</option>
         </select>
         <div class="engine-meta-row" id="engineMetaRow">
           <span class="engine-badge-pill" id="engineBadgePill">FAST API</span>
@@ -185,7 +225,12 @@ window.logout = logout;
     <!-- Bottom actions: User Status, Clear Chat & Logout -->
     <div class="sidebar-bottom">
       <div class="user-role-badge">
-        <span class="user-role-avatar" id="userRoleAvatar">👤</span>
+        <span class="user-role-avatar" id="userRoleAvatar">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+            <circle cx="12" cy="7" r="4"/>
+          </svg>
+        </span>
         <div class="user-role-text">
           <span class="user-role-prefix">Logged in as</span>
           <span class="user-role-name" id="userRoleName">Business User</span>
@@ -215,44 +260,77 @@ window.logout = logout;
   <main class="main">
     <div class="main-header">
       <div class="main-header-left">
-        <div class="main-title" id="mainTitle">Ask your SAP data</div>
-        <div class="main-subtitle" id="mainSubtitle">Type a question in plain English</div>
+        <button class="sidebar-toggle-btn" id="sidebarToggle" onclick="toggleSidebar()" title="Toggle Navigation Sidebar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+        <div class="main-title-wrap">
+          <div class="main-title" id="mainTitle">Ask your SAP data</div>
+          <div class="main-subtitle" id="mainSubtitle">Type a question in plain English</div>
+        </div>
       </div>
       <div class="main-header-right">
-        <div class="engine-indicator" id="engineIndicator">☁️ Groq</div>
+        <div class="engine-indicator" id="engineIndicator">Groq Cloud</div>
       </div>
     </div>
 
     <div class="chat-body" id="chatBody"></div>
 
     <div class="input-area">
+      <!-- Privacy & Visualization Control Toolbar -->
+      <div class="query-options-bar" id="queryOptionsBar">
+        <div class="query-opt-group">
+          <span class="opt-label">DATA PROTECTION:</span>
+          <button type="button" class="opt-pill active" id="optPrivacyZero" onclick="setPrivacyMode('zero')" title="Zero Data Exposure — Query executed locally with 0 bytes sent to AI for summary">
+            Zero Data Exposure
+            <span class="opt-badge safe">Protected</span>
+          </button>
+          <button type="button" class="opt-pill" id="optPrivacyAi" onclick="setPrivacyMode('ai')" title="Generate AI Summary — Results will be sent to external Cloud AI">
+            AI Summary
+            <span class="opt-badge warn">Exposes Data</span>
+          </button>
+        </div>
+
+        <div class="opt-sep"></div>
+
+        <div class="query-opt-group">
+          <span class="opt-label">VISUALIZATION:</span>
+          <button type="button" class="opt-pill active" id="optToggleCharts" onclick="toggleCharts()" title="Toggle auto-generated Plotly charts on or off">
+            Auto Charts: <strong id="optChartsState">ON</strong>
+          </button>
+        </div>
+      </div>
+
       <!-- In-Chat Quick Domain Options (Instant & Skippable) -->
       <div class="chat-domain-bar" id="chatDomainBar">
         <span class="cdb-bar-label">Domain:</span>
         <div class="cdb-chips-scroll">
           <button type="button" class="cdb-chip active" id="chip_all" onclick="selectDomain('all')" title="Search all 48 tables">
-            <span class="cdb-chip-icon">🗄️</span> All (48t)
+            All (48t)
           </button>
           <button type="button" class="cdb-chip" id="chip_sales" onclick="selectDomain('sales')" title="Sales & Billing (10 tables)">
-            <span class="cdb-chip-icon">📈</span> Sales (10t)
+            Sales (10t)
           </button>
           <button type="button" class="cdb-chip" id="chip_logistics" onclick="selectDomain('logistics')" title="Logistics & Delivery (8 tables)">
-            <span class="cdb-chip-icon">🚚</span> Logistics (8t)
+            Logistics (8t)
           </button>
           <button type="button" class="cdb-chip" id="chip_purchasing" onclick="selectDomain('purchasing')" title="Purchasing & Vendors (12 tables)">
-            <span class="cdb-chip-icon">🛒</span> Purchasing (12t)
+            Purchasing (12t)
           </button>
           <button type="button" class="cdb-chip" id="chip_production" onclick="selectDomain('production')" title="Production & BOM (10 tables)">
-            <span class="cdb-chip-icon">🏭</span> Production (10t)
+            Production (10t)
           </button>
           <button type="button" class="cdb-chip" id="chip_inventory" onclick="selectDomain('inventory')" title="Inventory & Stock (9 tables)">
-            <span class="cdb-chip-icon">📦</span> Inventory (9t)
+            Inventory (9t)
           </button>
           <button type="button" class="cdb-chip" id="chip_finance" onclick="selectDomain('finance')" title="Finance & Accounting (14 tables)">
-            <span class="cdb-chip-icon">💰</span> Finance (14t)
+            Finance (14t)
           </button>
           <button type="button" class="cdb-chip cdb-chip-skip" onclick="skipDomain()" title="Skip domain selection and explore all tables">
-            ⏭️ Skip
+            Skip
           </button>
         </div>
       </div>

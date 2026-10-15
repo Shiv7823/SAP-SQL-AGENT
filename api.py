@@ -27,6 +27,7 @@ from agent import generate_sql, call_llm
 from validator import validate_sql
 from executor import execute_sql
 from narrator import narrate
+from visualizer import generate_charts, extract_metrics
 
 from contextlib import asynccontextmanager
 
@@ -99,8 +100,10 @@ class ExecuteRequest(BaseModel):
 
 class FullAnswerRequest(BaseModel):
     question: str
-    engine: str = "ollama"  # groq | ollama | compare
+    engine: Optional[str] = "groq"  # groq | ollama | compare
     domain: Optional[str] = "all"
+    include_charts: Optional[bool] = True
+    allow_ai_summary: Optional[bool] = False  # Privacy First by default (Zero exposure)
 
 class FullAnswerResponse(BaseModel):
     question: str
@@ -112,11 +115,14 @@ class FullAnswerResponse(BaseModel):
     columns: list
     answer: str
     execution_success: bool
-    # Phase timing
-    time_sql_generation: float = 0.0   # seconds for LLM SQL generation
-    time_sql_execution: float = 0.0    # seconds for DB query execution
-    time_nl_answer: float = 0.0        # seconds for NL narration
-    time_total: float = 0.0            # total end-to-end seconds
+    time_sql_generation: float = 0.0
+    time_sql_execution: float = 0.0
+    time_nl_answer: float = 0.0
+    time_total: float = 0.0
+    # New visualization fields
+    metrics: list = []          # key metrics bar data
+    charts: list = []           # list of Plotly HTML strings (up to 2)
+    ai_summary_exposed: bool = False  # True if data was sent to cloud LLM
     timing_ms: Optional[dict] = None
 
 
@@ -256,7 +262,7 @@ def full_answer(req: FullAnswerRequest):
 
     # Step 1: Generate SQL
     t1 = time.time()
-    gen = generate_sql(req.question, engine=req.engine, domain=req.domain or "all")
+    gen = generate_sql(req.question, engine=getattr(req, "engine", "groq"), domain=getattr(req, "domain", "all"))
     time_sql_gen = round(time.time() - t1, 2)
     sql = gen.get("sql", "ERROR")
 
@@ -267,55 +273,88 @@ def full_answer(req: FullAnswerRequest):
             rows=[], row_count=0, columns=[],
             answer="I could not understand this question. Please try rephrasing.",
             execution_success=False,
+            metrics=[], charts=[], ai_summary_exposed=False,
             time_sql_generation=time_sql_gen,
             time_total=round(time.time() - t0, 2)
         )
 
     # Step 2: Validate
-    from prompts.domains import get_domain_tables
-    domain_tables = get_domain_tables(req.domain or "all")
-    val = validate_sql(sql, allowed_tables=domain_tables)
+    val = validate_sql(sql)
     if not val["valid"]:
         return FullAnswerResponse(
             question=req.question, sql=sql, valid=False,
-            validation_reason=val.get("reason", "Validation failed"),
+            validation_reason=val["reason"],
             rows=[], row_count=0, columns=[],
             answer="The generated SQL could not be validated. Please try rephrasing.",
             execution_success=False,
+            metrics=[], charts=[], ai_summary_exposed=False,
             time_sql_generation=time_sql_gen,
             time_total=round(time.time() - t0, 2)
         )
 
-    # Step 3: Execute
+    # Step 3: Execute SQL
     t2 = time.time()
     exe = execute_sql(sql)
     time_exec = round(time.time() - t2, 2)
 
-    if not exe.get("success", exe.get("execution_success", False)):
+    if not exe["success"]:
         return FullAnswerResponse(
             question=req.question, sql=sql, valid=True,
             validation_reason="OK",
             rows=[], row_count=0, columns=[],
-            answer=f"The query ran but encountered a database error: {exe.get('error', '')}",
+            answer="The query ran but encountered a database error.",
             execution_success=False,
+            metrics=[], charts=[], ai_summary_exposed=False,
             time_sql_generation=time_sql_gen,
             time_sql_execution=time_exec,
             time_total=round(time.time() - t0, 2)
         )
 
-    # Step 4: Narrate
-    t3 = time.time()
-    raw_narr = narrate(req.question, exe.get("rows", []), exe.get("columns", []), sql=sql)
-    time_narr = round(time.time() - t3, 2)
-    answer_text = raw_narr.get("answer", str(raw_narr)) if isinstance(raw_narr, dict) else str(raw_narr)
+    rows    = exe["rows"]
+    columns = exe["columns"]
+
+    include_charts = getattr(req, "include_charts", True)
+    allow_ai_summary = getattr(req, "allow_ai_summary", False)
+
+    # Step 4: Generate metrics and charts (pure Python, NO external AI)
+    metrics = extract_metrics(rows, columns) if (include_charts or rows) else []
+    charts  = generate_charts(rows, columns, req.question) if include_charts else []
+
+    # Step 5: AI narration (ONLY IF USER EXPLICITLY PERMITS DATA EXPOSURE)
+    answer_text = ""
+    ai_exposed = False
+    time_narr = 0.0
+
+    if not allow_ai_summary:
+        # 100% Zero Data Exposure! No data sent to any LLM!
+        ai_exposed = False
+        time_narr = 0.0
+        if rows:
+            answer_text = f"Query executed successfully returning {len(rows)} record{'s' if len(rows) != 1 else ''}. Data kept 100% on-premise with zero exposure to external AI."
+        else:
+            answer_text = "No matching records found in the database."
+    else:
+        # User explicitly permitted AI summary
+        t3 = time.time()
+        narr = narrate(req.question, rows, columns)
+        time_narr = round(time.time() - t3, 2)
+        answer_text = narr.get("answer", str(narr)) if isinstance(narr, dict) else str(narr)
+        engine = getattr(req, "engine", "groq") or "groq"
+        ai_exposed = (engine == "groq")
 
     return FullAnswerResponse(
-        question=req.question, sql=sql, valid=True,
+        question=req.question,
+        sql=sql,
+        valid=True,
         validation_reason="OK",
-        rows=exe.get("rows", []), row_count=exe.get("row_count", len(exe.get("rows", []))),
-        columns=exe.get("columns", []),
+        rows=rows,
+        row_count=exe["row_count"],
+        columns=columns,
         answer=answer_text,
         execution_success=True,
+        metrics=metrics,
+        charts=charts,
+        ai_summary_exposed=ai_exposed,
         time_sql_generation=time_sql_gen,
         time_sql_execution=time_exec,
         time_nl_answer=time_narr,

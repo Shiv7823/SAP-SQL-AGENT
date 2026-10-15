@@ -1,0 +1,23 @@
+{
+  "question": "How many production orders exist for each plant?",
+  "session_id": "20261015_150833_672943",
+  "total_pipeline_ms": 300178.38,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 0.46,
+      "extra": {}
+    },
+    {
+      "step": "why_detection",
+      "duration_ms": 0.22,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 1.44,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "prompt_assembly"
+}

@@ -1,0 +1,38 @@
+{
+  "question": "How many production orders exist for each plant?",
+  "session_id": "20261015_150939_358028",
+  "total_pipeline_ms": 558.08,
+  "steps": [
+    {
+      "step": "alias_normalise",
+      "duration_ms": 1.15,
+      "extra": {}
+    },
+    {
+      "step": "why_detection",
+      "duration_ms": 0.64,
+      "extra": {}
+    },
+    {
+      "step": "prompt_assembly",
+      "duration_ms": 3.72,
+      "extra": {}
+    },
+    {
+      "step": "llm_inference",
+      "duration_ms": 549.73,
+      "extra": {}
+    },
+    {
+      "step": "sql_cleaning",
+      "duration_ms": 0.34,
+      "extra": {}
+    },
+    {
+      "step": "result_classification",
+      "duration_ms": 0.27,
+      "extra": {}
+    }
+  ],
+  "slowest_step": "llm_inference"
+}
